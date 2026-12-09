@@ -1,4 +1,5 @@
     </div>
+    <?php require APP_DIR . '/views/powered.php'; ?>
   </div>
 </div>
 <?php require APP_DIR . '/views/pwa_install.php'; ?>

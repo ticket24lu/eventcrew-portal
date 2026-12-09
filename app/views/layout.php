@@ -85,6 +85,7 @@ $moreBadge = array_sum(array_column($more, 4));
   <?= $content ?>
   <p class="muted" style="text-align:center;font-size:12px;margin-top:30px"><?= e(cfg('app_name')) ?> · <?= e(t('Version')) ?> <?= e(app_version()) ?></p>
   <div style="display:flex;justify-content:center;margin-top:6px"><?= lang_switch('foot up') ?></div>
+  <div style="display:flex;justify-content:center;margin-top:14px"><?php require APP_DIR . '/views/powered.php'; ?></div>
 </main>
 <?php if ($me): ?>
 <nav class="tabbar" aria-label="<?= e(t('Menü')) ?>">

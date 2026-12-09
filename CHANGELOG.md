@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.3.2
+- „Powered by Ticket24.lu“ mit kleinem Logo unten auf jeder Seite, auf den Anmeldeseiten und in den E-Mails (Link zu ticket24.lu)
+
 ## 1.3.1
 - Flyer direkt auf den Event-Seiten: auf der Seite „Maach mat“ (QR-Code/Link) groß links neben dem Formular, auf dem Handy unter „Flyer kucken“
 - Event-Seite fürs Team zeigt den Flyer mit QR-Code statt nur des Bildes; Event-Manager sehen ihn auch in der Planung

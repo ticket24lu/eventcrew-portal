@@ -107,7 +107,7 @@ function mail_html(string $heading, string $bodyHtml, ?string $btnText = null, ?
 <h1 style="margin:0 0 14px;font-size:22px;color:#000">' . e($heading) . '</h1>
 <div style="font-size:15px;line-height:1.55">' . $bodyHtml . '</div>' . $btn . '
 </td></tr>
-<tr><td style="padding:16px 28px;background:#F2F2F4;color:#6E7687;font-size:12px">' . e(cfg('app_name')) . ' · ' . t('Diese E-Mail wurde automatisch versendet.') . '</td></tr>
+<tr><td style="padding:16px 28px;background:#F2F2F4;color:#6E7687;font-size:12px">' . e(cfg('app_name')) . ' · ' . t('Diese E-Mail wurde automatisch versendet.') . '<br><a href="https://ticket24.lu" style="color:#6E7687;text-decoration:none">Powered by <img src="' . e(base_url() . '/assets/ticket24.png') . '" alt="Ticket24.lu" height="14" style="vertical-align:middle;border:0"></a></td></tr>
 </table></td></tr></table></body></html>';
 }
 
