@@ -1,1 +1,1 @@
-<div class="card"><div class="empty"><b>Diese Seite gibt es nicht.</b><a href="<?= e(url('dashboard')) ?>">Zur Übersicht</a></div></div>
+<div class="card"><div class="empty"><b><?= e(t('Diese Seite gibt es nicht.')) ?></b><a href="<?= e(url('dashboard')) ?>"><?= e(t('Zur Übersicht')) ?></a></div></div>

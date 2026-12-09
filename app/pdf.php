@@ -106,8 +106,6 @@ function event_image_file(array $ev): ?string {
     $f = $ev['image'] ? DATA_DIR . '/uploads/' . basename((string) $ev['image']) : '';
     return $f && is_file($f) ? $f : null;
 }
-const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-
 /**
  * Tage eines Events (JJJJ-MM-TT). Endet ein Event am Folgetag vor 06:00 (z. B. 18:00–02:00),
  * zaehlt das nicht als eigener Tag.
@@ -124,22 +122,22 @@ function event_days(array $ev): array {
 function is_multiday(array $ev): bool { return count(event_days($ev)) > 1; }
 function day_label(string $date, bool $long = true): string {
     $t = strtotime($date);
-    return ($long ? WD_LONG[(int) date('w', $t)] : WD[(int) date('w', $t)]) . ', ' . date($long ? 'd.m.Y' : 'd.m.', $t);
+    return wd_name((int) date('w', $t), $long) . ($long ? ', ' : ' ') . date($long ? 'd.m.Y' : 'd.m.', $t);
 }
 
 function ev_when(array $ev): string {
-    if (!$ev['start_at']) { return 'Datum folgt'; }
+    if (!$ev['start_at']) { return t('Datum folgt'); }
     $days = event_days($ev);
     $t = date('H:i', strtotime($ev['start_at']));
     if (count($days) > 1) {
         $first = strtotime($days[0]); $lastD = strtotime(end($days));
-        $s = WD_LONG[(int) date('w', $first)] . ', ' . date('d.m.', $first) . ' – ' . WD_LONG[(int) date('w', $lastD)] . ', ' . date('d.m.Y', $lastD);
-        return $s . ' · ' . count($days) . ' Tage';
+        return wd_name((int) date('w', $first)) . ', ' . date('d.m.', $first) . ' – ' . wd_name((int) date('w', $lastD)) . ', ' . date('d.m.Y', $lastD) . ' · ' . t('%d Tage', count($days));
     }
     $d = day_label($days[0]);
-    if ($t !== '00:00') { $d .= ' · ' . $t . ($ev['end_at'] ? ' – ' . date('H:i', strtotime($ev['end_at'])) : '') . ' Uhr'; }
+    if ($t !== '00:00') { $d .= ' · ' . with_oclock($t . ($ev['end_at'] ? ' – ' . date('H:i', strtotime($ev['end_at'])) : '')); }
     return $d;
 }
+
 /** Link, ueber den sich Leute fuer dieses Event melden (fuer QR-Code und Einladungstext) */
 function event_link(int $id): string { return abs_url('info', ['id' => $id]); }
 
@@ -172,19 +170,19 @@ function flyer_pdf(int $eventId): string {
     $qrW = 128; $colW = $pw - 2 * $mx - $qrW - 24;
     $top = $y;
     if ($shifts) {
-        $pdf->text($mx, $y, (string) ($fl['headline'] ?? '') !== '' ? (string) $fl['headline'] : 'WIR SUCHEN DICH!', 17, true, $R); $y += 22;
+        $pdf->text($mx, $y, (string) ($fl['headline'] ?? '') !== '' ? (string) $fl['headline'] : t('WIR SUCHEN DICH!'), 17, true, $R); $y += 22;
         $multi = is_multiday($ev); $off = $multi ? 128 : 78;
         foreach (array_slice($shifts, 0, $multi ? 12 : 10) as $s) {
             $free = max(0, (int) $s['needed'] - (int) $s['approved']);
             $pdf->text($mx, $y, ($multi ? day_label(substr($s['start_at'], 0, 10), false) . '  ' : '') . date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])), 11, true, $Y);
-            $pdf->text($mx + $off, $y, mb_strimwidth((string) $s['position'], 0, $multi ? 26 : 34, '…') . '  ·  ' . ($free ? 'noch ' . $free . ' frei' : 'voll'), 11, false, $W);
+            $pdf->text($mx + $off, $y, mb_strimwidth((string) $s['position'], 0, $multi ? 26 : 34, '…') . '  ·  ' . ($free ? t('noch %d frei', $free) : t('voll')), 11, false, $W);
             $y += 16;
         }
         $y += 6;
     }
     $infos = array_filter([
-        $ev['meet_point'] ? 'Treffpunkt: ' . $ev['meet_point'] : '',
-        $ev['dresscode'] ? 'Dresscode / Mitbringen: ' . $ev['dresscode'] : '',
+        $ev['meet_point'] ? t('Treffpunkt') . ': ' . $ev['meet_point'] : '',
+        $ev['dresscode'] ? t('Dresscode / Mitbringen') . ': ' . $ev['dresscode'] : '',
         trim((string) $ev['info']),
     ]);
     $maxY = $ph - 70;
@@ -200,14 +198,14 @@ function flyer_pdf(int $eventId): string {
         $n = count($m); $cell = ($qrW - 12) / $n; $qx = $pw - $mx - $qrW; $qy = $top;
         $pdf->rect($qx, $qy, $qrW, $qrW, $W);
         foreach ($m as $ry => $row) { foreach ($row as $rx => $on) { if ($on) { $pdf->rect($qx + 6 + $rx * $cell, $qy + 6 + $ry * $cell, $cell + 0.05, $cell + 0.05, [0, 0, 0]); } } }
-        $pdf->text($qx + $qrW / 2, $qy + $qrW + 18, 'Scannen & melden', 12, true, $Y, 'C');
-        $pdf->text($qx + $qrW / 2, $qy + $qrW + 32, 'Login im Team-Portal', 8.5, false, $G, 'C');
+        $pdf->text($qx + $qrW / 2, $qy + $qrW + 18, t('Scannen & melden'), 12, true, $Y, 'C');
+        $pdf->text($qx + $qrW / 2, $qy + $qrW + 32, t('Login im Team-Portal'), 8.5, false, $G, 'C');
     }
 
     // Fusszeile
     $pdf->rect(0, $ph - 44, $pw, 44, $R);
     $contact = trim(($ev['contact_name'] ?: ($fl['contact'] ?? '')) . ' ' . ($ev['contact_phone'] ?: ($fl['phone'] ?? '')));
-    $foot = mb_strtoupper((string) ($fl['footer'] ?? '') ?: 'EVENTCREW-FAMILY') . ($contact !== '' ? '   ·   Kontakt: ' . $contact : '');
+    $foot = mb_strtoupper((string) ($fl['footer'] ?? '') ?: 'EVENTCREW-FAMILY') . ($contact !== '' ? '   ·   ' . t('Kontakt') . ': ' . $contact : '');
     $pdf->text($pw / 2, $ph - 18, $foot, 11.5, true, $W, 'C');
     return $pdf->output();
 }
@@ -226,22 +224,22 @@ function plan_pdf(int $eventId): string {
         $pdf->addPage(); $page++;
         $pdf->rect(0, 0, $pw, 84, $K); $pdf->rect(0, 84, $pw, 4, $R);
         $pdf->jpeg(logo_file(), $mx, 8, 50, 68);
-        $pdf->text($mx + 64, 34, 'Team-Plan: ' . mb_strimwidth((string) $ev['title'], 0, 60, '…'), 18, true, $Y);
+        $pdf->text($mx + 64, 34, t('Team-Plan') . ': ' . mb_strimwidth((string) $ev['title'], 0, 60, '…'), 18, true, $Y);
         $pdf->text($mx + 64, 54, ev_when($ev), 10.5, false, [255, 255, 255]);
         $pdf->text($mx + 64, 69, mb_strimwidth(trim($ev['location'] . ($ev['address'] ? ', ' . $ev['address'] : ''), ', '), 0, 95, '…'), 10, false, [200, 200, 205]);
         $y = 112;
     };
     $head();
     $meta = array_filter([
-        $ev['meet_point'] ? 'Treffpunkt: ' . $ev['meet_point'] : '',
-        $ev['dresscode'] ? 'Dresscode / Mitbringen: ' . $ev['dresscode'] : '',
-        ($ev['contact_name'] || $ev['contact_phone']) ? 'Event-Manager: ' . trim($ev['contact_name'] . ' · ' . $ev['contact_phone'], ' ·') : '',
+        $ev['meet_point'] ? t('Treffpunkt') . ': ' . $ev['meet_point'] : '',
+        $ev['dresscode'] ? t('Dresscode / Mitbringen') . ': ' . $ev['dresscode'] : '',
+        ($ev['contact_name'] || $ev['contact_phone']) ? t('Event-Manager') . ': ' . trim($ev['contact_name'] . ' · ' . $ev['contact_phone'], ' ·') : '',
     ]);
     foreach ($meta as $t) { $y = $pdf->para($mx, $y, $pw - 2 * $mx, $t, 10, false, $T, 1.35); }
     if ($meta) { $y += 8; }
-    $cols = [[$mx, '#'], [$mx + 24, 'Name'], [$mx + 214, 'Handy'], [$mx + 324, 'Status'], [$mx + 394, 'Bemerkung']];
+    $cols = [[$mx, '#'], [$mx + 24, t('Name')], [$mx + 214, t('Handy')], [$mx + 324, t('Status')], [$mx + 394, t('Bemerkung')]];
     $total = 0; $filled = 0;
-    if (!$shifts) { $pdf->text($mx, $y + 10, 'Für dieses Event sind noch keine Schichten angelegt.', 11, false, $M); }
+    if (!$shifts) { $pdf->text($mx, $y + 10, t('Für dieses Event sind noch keine Schichten angelegt.'), 11, false, $M); }
     foreach ($shifts as $s) {
         $list = $people[$s['id']] ?? [];
         $conf = count(array_filter($list, fn($r) => $r['status'] === 'approved'));
@@ -250,10 +248,10 @@ function plan_pdf(int $eventId): string {
         if ($y + 40 + min($rows, 3) * 18 > $ph - 50) { $head(); }
         $pdf->rect($mx, $y, $pw - 2 * $mx, 22, $Y);
         $pdf->text($mx + 8, $y + 15, mb_strimwidth((string) $s['position'], 0, 40, '…'), 11.5, true, $K);
-        $pdf->text($mx + 250, $y + 15, day_label(substr($s['start_at'], 0, 10), false) . '  ' . date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])) . ' Uhr', 10.5, true, $K);
-        $pdf->text($pw - $mx - 8, $y + 15, $conf . '/' . (int) $s['needed'] . ' bestätigt', 10, true, $K, 'R');
+        $pdf->text($mx + 250, $y + 15, day_label(substr($s['start_at'], 0, 10), false) . '  ' . with_oclock(date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at']))), 10.5, true, $K);
+        $pdf->text($pw - $mx - 8, $y + 15, $conf . '/' . (int) $s['needed'] . ' ' . t('bestätigt'), 10, true, $K, 'R');
         $y += 22;
-        if ($s['notes']) { $pdf->rect($mx, $y, $pw - 2 * $mx, 16, [255, 246, 214]); $pdf->text($mx + 8, $y + 11, 'Hinweis: ' . mb_strimwidth((string) $s['notes'], 0, 110, '…'), 8.5, false, $T); $y += 16; }
+        if ($s['notes']) { $pdf->rect($mx, $y, $pw - 2 * $mx, 16, [255, 246, 214]); $pdf->text($mx + 8, $y + 11, t('Hinweis') . ': ' . mb_strimwidth((string) $s['notes'], 0, 110, '…'), 8.5, false, $T); $y += 16; }
         foreach ($cols as [$cx, $cl]) { $pdf->text($cx + 4, $y + 12, $cl, 8, true, $M); }
         $y += 16;
         for ($i = 0; $i < $rows; $i++) {
@@ -263,10 +261,10 @@ function plan_pdf(int $eventId): string {
             if ($r) {
                 $pdf->text($mx + 28, $y + 12, mb_strimwidth((string) $r['name'], 0, 32, '…'), 10, true, $T);
                 $pdf->text($mx + 218, $y + 12, mb_strimwidth((string) $r['phone'], 0, 18, '…'), 9.5, false, $T);
-                $pdf->text($mx + 328, $y + 12, $r['status'] === 'approved' ? 'bestätigt' : 'angefragt', 9, $r['status'] !== 'approved', $r['status'] === 'approved' ? [31, 157, 107] : [183, 121, 31]);
+                $pdf->text($mx + 328, $y + 12, $r['status'] === 'approved' ? t('bestätigt') : t('angefragt'), 9, $r['status'] !== 'approved', $r['status'] === 'approved' ? [31, 157, 107] : [183, 121, 31]);
                 $pdf->text($mx + 398, $y + 12, mb_strimwidth((string) $r['note'], 0, 30, '…'), 8.5, false, $M);
             } else {
-                $pdf->text($mx + 28, $y + 12, '— offen —', 9.5, false, $R);
+                $pdf->text($mx + 28, $y + 12, '— ' . t('offen') . ' —', 9.5, false, $R);
             }
             $pdf->line($mx, $y + 18, $pw - $mx, $y + 18, $L);
             $y += 18;
@@ -275,9 +273,9 @@ function plan_pdf(int $eventId): string {
     }
     if ($shifts) {
         if ($y > $ph - 70) { $head(); }
-        $pdf->text($mx, $y + 6, 'Gesamt: ' . $filled . ' von ' . $total . ' Plätzen bestätigt', 11, true, $T);
+        $pdf->text($mx, $y + 6, t('Gesamt: %1$d von %2$d Plätzen bestätigt', $filled, $total), 11, true, $T);
     }
     // Seitenzahlen gehen mit MiniPdf nicht rueckwirkend; Datum der Erstellung genuegt
-    $pdf->text($mx, $ph - 22, cfg('app_name') . ' · erstellt am ' . date('d.m.Y H:i'), 8, false, $M);
+    $pdf->text($mx, $ph - 22, cfg('app_name') . ' · ' . t('erstellt am %s', date('d.m.Y H:i')), 8, false, $M);
     return $pdf->output();
 }

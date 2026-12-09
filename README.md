@@ -6,13 +6,21 @@ Abgeleitet vom Ticket24 Team-Portal, aber **ohne** WordPress-Anbindung, ohne Abr
 
 ## Was drin ist
 
-| Bereich | Event-Manager (Admin) | Crew |
+**Sprachen:** Lëtzebuergesch (Standard), Deutsch, Français. Jede Person wählt ihre Sprache; Mails, Flyer und Team-Plan gibt es in allen drei Sprachen.
+
+**Rollen:**
+- **Administrator** – alles, inkl. Updates, E-Mail (Microsoft 365) und Cronjob. Für alle anderen unsichtbar. Der Admin aus der Ersteinrichtung ist Administrator.
+- **Event-Manager** – Events, Schichten, Team, Neuigkeiten, Orte, Flyer. Kein Zugriff auf Updates, E-Mail-Einstellungen und Cronjob.
+- **Crew** – sieht Events und Neuigkeiten, meldet sich für Schichten.
+
+| Bereich | Event-Manager | Crew |
 |---|---|---|
 | **Login** | E-Mail + Passwort | E-Mail + Passwort, Zugang nur per Einladung |
 | **Team** | Leute per E-Mail einladen, Einladung erneut senden, Passwort-Link senden, Rolle, sperren, löschen | Eigene Daten und Passwort unter „Mein Konto“ |
 | **Events** | Anlegen für einen oder mehrere Tage, Ort aus gespeicherter Liste (Standard: Patinoire Kockelscheuer) oder neu, Treffpunkt, Dresscode, Kontakt, Infotext, Bild; verstecken; löschen | Event-Seite mit allen Infos, Karte und Schichten |
 | **Schichten** | Pro Tag (oder an allen Tagen auf einmal): Bereich, Von–Bis, Anzahl Personen, Hinweis; freigeben oder als Entwurf halten; Leute direkt einteilen | „Ich bin dabei“ mit Nachricht; abmelden (bestätigte Einsätze bis 48 Std. vorher) |
 | **Freigabe** | Anmeldungen bestätigen oder ablehnen (Übersicht + Event-Seite), Warnung bei Überbesetzung | Status „Angefragt / Bestätigt / Abgelehnt“ |
+| **Neuigkeiten** | Infos fürs Team schreiben, anheften, mit Event verknüpfen und per Mail an alle senden | Neuigkeiten auf der Startseite und eigener Seite |
 | **Material** | Flyer (PDF, A4, mit QR-Code), Team-Plan (PDF), Text zum Teilen für WhatsApp, QR-Code als Bild, ganzes Team per Mail informieren | – |
 
 ## Installation

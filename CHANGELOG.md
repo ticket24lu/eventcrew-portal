@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.2.0
+- Drei Sprachen: Lëtzebuergesch (Standard), Deutsch und Français – Umschalter LB · DE · FR oben und auf der Anmeldeseite
+- Jede Person hat ihre eigene Sprache (Mein Konto); Einladungen, Info-Mails, Neuigkeiten kommen in dieser Sprache
+- Flyer und Team-Plan als PDF wahlweise auf LB, DE oder FR
+- Standard-Sprache des Portals unter Einstellungen > Allgemein
+- Neue Rolle Administrator: voller Zugang, für Event-Manager und Crew unsichtbar (Team-Liste, Einteilung, Rundmails). Der Admin aus der Ersteinrichtung wird automatisch Administrator
+- Event-Manager: alles außer Updates, E-Mail-Einstellungen (Microsoft 365) und Cronjob
+- Neu: Neuigkeiten – der Event-Manager schreibt Infos fürs Team, optional angeheftet und mit Event verknüpft, und schickt sie per Mail (BCC) an alle
+- Neuigkeiten erscheinen auf der Startseite und haben eine eigene Seite mit Zähler für Neues
+
 ## 1.1.0
 - Events über mehrere Tage: ersten und letzten Tag eintragen, Anzeige z. B. „Freitag, 11.06. – Sonntag, 13.06.2027 · 3 Tage“
 - Schichten pro Tag: Tag aus einer Liste wählen, Schichten nach Tagen gruppiert, „+ Schicht an diesem Tag“

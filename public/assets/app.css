@@ -48,7 +48,8 @@ small,.muted{color:var(--muted)}
 .usermenu .menu a:hover,.usermenu .menu a.on{background:var(--bg)}
 .usermenu .menu a .dot{margin-left:auto}
 /* Mittlere Bildschirme: nur Icons */
-@media(max-width:1060px){.nav a .lbl{display:none}.nav a{padding:9px 11px}.usermenu .name{display:none}}
+@media(max-width:1360px){.nav a .lbl{display:none}.nav a{padding:9px 11px}.top .logo span{display:none}}
+@media(max-width:1060px){.usermenu .name{display:none}}
 /* Handy-Leiste unten */
 .tabbar,.sheet{display:none}
 
@@ -238,3 +239,21 @@ textarea{min-height:80px;resize:vertical}
 .dayh .btn{margin-left:auto;background:rgba(255,255,255,.12);color:#fff}
 .locnew{border-left:3px solid var(--orange);padding-left:12px;margin-bottom:6px}
 .locnew[hidden]{display:none}
+/* Sprache */
+.langsw{display:flex;gap:2px;flex:none;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
+.langsw a{font:600 12px var(--fh);color:#C9C9D1;text-decoration:none;padding:4px 8px;border-radius:999px;line-height:1}
+.langsw a.on{background:var(--orange);color:#000}
+.langsw.foot{background:rgba(11,11,13,.06)}.langsw.foot a{color:var(--muted)}.langsw.foot a.on{color:#000}
+.langsw.auth{background:rgba(11,11,13,.06);margin:-8px -8px 14px auto;width:max-content}.langsw.auth a{color:var(--muted);font-size:13px;padding:6px 12px}.langsw.auth a.on{color:#000}
+@media(max-width:760px){.langsw.top{margin-left:auto}.langsw.top a{padding:4px 6px}}
+/* Flyer/Plan-Knoepfe */
+.matrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.matrow b{flex:1;min-width:130px;font-size:14px}
+/* Neuigkeiten */
+.newsbox{border-top:4px solid var(--red)}
+.newsitem{padding:10px 0;border-bottom:1px solid var(--line)}.newsitem:last-child{border-bottom:0}
+.newsitem.pinned b{color:#8A6200}
+.newsbody{line-height:1.6;margin-top:4px}
+.newsbody.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;color:var(--text)}
+.newspost.pinned{border-left:4px solid var(--orange)}
+.newsmeta{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}

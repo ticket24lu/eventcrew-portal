@@ -13,7 +13,7 @@ $GLOBALS['CFG'] = array_replace([
 ], is_file($cfgFile) ? (array) require $cfgFile : []);
 
 /** Im Portal einstellbare Werte (Tabelle settings, Schluessel "cfg.*") haben Vorrang vor config.php. */
-const CFG_EDITABLE = ['app_name', 'base_url', 'cron_key', 'graph', 'update_repo', 'update_token', 'update_auto', 'flyer'];
+const CFG_EDITABLE = ['app_name', 'base_url', 'cron_key', 'graph', 'update_repo', 'update_token', 'update_auto', 'flyer', 'default_lang'];
 function cfg(string $k, $default = null) {
     static $ov = null;
     if (in_array($k, CFG_EDITABLE, true)) {
@@ -61,6 +61,7 @@ foreach (['', '/uploads', '/sessions'] as $d) {
     if (!is_dir(DATA_DIR . $d)) { @mkdir(DATA_DIR . $d, 0770, true); }
 }
 
+require APP_DIR . '/i18n.php';
 require APP_DIR . '/db.php';
 require APP_DIR . '/auth.php';
 require APP_DIR . '/qr.php';
@@ -109,7 +110,7 @@ function csrf_token(): string {
 function csrf_field(): string { return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">'; }
 function csrf_check(): void {
     if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($_POST['_csrf'] ?? ''))) {
-        http_response_code(419); exit('Sitzung abgelaufen. Bitte Seite neu laden.');
+        http_response_code(419); exit(t('Sitzung abgelaufen. Bitte Seite neu laden.'));
     }
 }
 
@@ -129,11 +130,10 @@ function parse_time_lu(string $s): ?string {
 }
 function lu_date(?string $dt): string { return $dt ? date('d.m.Y', strtotime($dt)) : ''; }
 
-const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 function fdate(?string $dt, bool $withTime = true): string {
     if (!$dt) { return '–'; }
     $t = strtotime($dt);
-    return WD[(int) date('w', $t)] . ', ' . date('d.m.Y', $t) . ($withTime ? ' · ' . date('H:i', $t) : '');
+    return wd_name((int) date('w', $t), false) . ' ' . date('d.m.Y', $t) . ($withTime ? ' · ' . date('H:i', $t) : '');
 }
 function ftime(?string $dt): string { return $dt ? date('H:i', strtotime($dt)) : '–'; }
 function now(): string { return date('Y-m-d H:i:s'); }
@@ -157,7 +157,14 @@ function me(): ?array {
     }
     return $u ?: null;
 }
-function is_admin(): bool { return (me()['role'] ?? '') === 'admin'; }
+/* Rollen: superadmin = Administrator (alles, fuer andere unsichtbar), admin = Event-Manager (alles ausser Updates, E-Mail/Microsoft, Cronjob), staff = Crew */
+const ROLES = ['staff', 'admin', 'superadmin'];
+function role_is_manager(?string $r): bool { return $r === 'admin' || $r === 'superadmin'; }
+function is_admin(): bool { return role_is_manager(me()['role'] ?? null); }
+function is_super(): bool { return (me()['role'] ?? '') === 'superadmin'; }
+function role_label(string $r): string { return ['superadmin' => t('Administrator'), 'admin' => t('Event-Manager'), 'staff' => t('Crew')][$r] ?? $r; }
+/** SQL-Bedingung: Administratoren vor Nicht-Administratoren verstecken */
+function hide_super_sql(string $alias = ''): string { return is_super() ? '1=1' : ($alias !== '' ? $alias . '.' : '') . "role <> 'superadmin'"; }
 function require_login(): array {
     $u = me();
     if (!$u) { redirect('login'); }
@@ -165,14 +172,19 @@ function require_login(): array {
 }
 function require_admin(): array {
     $u = require_login();
-    if ($u['role'] !== 'admin') { http_response_code(403); flash('Nur fuer Admins.', 'err'); redirect('dashboard'); }
+    if (!role_is_manager($u['role'])) { http_response_code(403); flash(t('Nur für Event-Manager.'), 'err'); redirect('dashboard'); }
+    return $u;
+}
+function require_super(): array {
+    $u = require_login();
+    if ($u['role'] !== 'superadmin') { http_response_code(403); flash(t('Nur für den Administrator.'), 'err'); redirect('dashboard'); }
     return $u;
 }
 
 function status_badge(string $s): string {
-    $m = ['pending' => ['or', 'Angefragt'], 'approved' => ['ok', 'Bestätigt'], 'rejected' => ['err', 'Abgelehnt'], 'withdrawn' => ['', 'Abgemeldet']];
+    $m = ['pending' => ['or', t('Angefragt')], 'approved' => ['ok', t('Bestätigt')], 'rejected' => ['err', t('Abgelehnt')], 'withdrawn' => ['', t('Abgemeldet')]];
     [$c, $t] = $m[$s] ?? ['', $s];
-    return '<span class="b ' . $c . '">' . $t . '</span>';
+    return '<span class="b ' . $c . '">' . e($t) . '</span>';
 }
 function initials(string $n): string {
     $p = preg_split('/\s+/', trim($n)); $i = mb_substr($p[0] ?? '?', 0, 1) . (count($p) > 1 ? mb_substr(end($p), 0, 1) : '');
@@ -181,8 +193,7 @@ function initials(string $n): string {
 function date_chip(?string $dt): string {
     if (!$dt) { return ''; }
     $t = strtotime($dt);
-    $mon = ['', 'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][(int) date('n', $t)];
-    return '<span class="date"><b>' . date('d', $t) . '</b>' . $mon . '</span>';
+    return '<span class="date"><b>' . date('d', $t) . '</b>' . e(mon_short((int) date('n', $t))) . '</span>';
 }
 
 function client_ip(): string { return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64); }

@@ -11,8 +11,8 @@ const INVITE_DAYS = 7;
 const RESET_HOURS = 2;
 
 function pw_problem(string $pw, string $pw2): ?string {
-    if (mb_strlen($pw) < PW_MIN) { return 'Das Passwort braucht mindestens ' . PW_MIN . ' Zeichen.'; }
-    if ($pw !== $pw2) { return 'Die beiden Passwörter sind nicht gleich.'; }
+    if (mb_strlen($pw) < PW_MIN) { return t('Das Passwort braucht mindestens %d Zeichen.', PW_MIN); }
+    if ($pw !== $pw2) { return t('Die beiden Passwörter sind nicht gleich.'); }
     return null;
 }
 
@@ -51,24 +51,28 @@ function login_as(array $u): void {
     db_update('users', (int) $u['id'], ['last_login' => now()]);
 }
 
-/** Einladung per Mail senden. Gibt den Link zurueck (damit der Admin ihn notfalls selbst weitergeben kann). */
+/** Einladung per Mail senden (in der Sprache der Person). Gibt den Link zurueck (damit der Admin ihn notfalls selbst weitergeben kann). */
 function send_invite(int $userId, string $byName): array {
     $u = db_one('SELECT * FROM users WHERE id = ?', [$userId]);
     $link = token_issue($userId, 'invite');
-    $first = e(explode(' ', (string) $u['name'])[0]);
-    $html = mail_html('Willkommen in der Crew! 🐧',
-        "<p>Hallo $first,</p><p>" . e($byName) . ' hat dich ins <b>' . e(cfg('app_name')) . '</b> eingeladen. Dort siehst du alle Events mit allen Infos und meldest dich für Schichten.</p>'
-        . '<p>Klick auf den Knopf und leg dein Passwort fest. Der Link gilt ' . INVITE_DAYS . ' Tage.</p>',
-        'Passwort festlegen', $link);
-    $sent = send_mail([$u['email']], 'Einladung: ' . cfg('app_name'), $html);
+    $sent = with_lang(lang_of($u), function () use ($u, $byName, $link) {
+        $first = e(explode(' ', (string) $u['name'])[0]);
+        $html = mail_html(t('Willkommen in der Crew! 🐧'),
+            '<p>' . t('Hallo %s,', $first) . '</p><p>' . t('%1$s hat dich ins <b>%2$s</b> eingeladen. Dort siehst du alle Events mit allen Infos und meldest dich für Schichten.', e($byName), e(cfg('app_name'))) . '</p>'
+            . '<p>' . t('Klick auf den Knopf und leg dein Passwort fest. Der Link gilt %d Tage.', INVITE_DAYS) . '</p>',
+            t('Passwort festlegen'), $link);
+        return send_mail([$u['email']], t('Einladung: %s', cfg('app_name')), $html);
+    });
     return ['sent' => $sent, 'link' => $link];
 }
 
 function send_reset(array $u): bool {
     $link = token_issue((int) $u['id'], 'reset');
-    $html = mail_html('Neues Passwort',
-        '<p>Hallo ' . e(explode(' ', (string) $u['name'])[0]) . ',</p><p>für dein Konto wurde ein neues Passwort angefordert. Der Link gilt ' . RESET_HOURS . ' Stunden.</p>'
-        . '<p>Warst du das nicht? Dann ignoriere diese Mail einfach, dein Passwort bleibt gleich.</p>',
-        'Neues Passwort festlegen', $link);
-    return send_mail([$u['email']], 'Passwort zurücksetzen – ' . cfg('app_name'), $html);
+    return with_lang(lang_of($u), function () use ($u, $link) {
+        $html = mail_html(t('Neues Passwort'),
+            '<p>' . t('Hallo %s,', e(explode(' ', (string) $u['name'])[0])) . '</p><p>' . t('für dein Konto wurde ein neues Passwort angefordert. Der Link gilt %d Stunden.', RESET_HOURS) . '</p>'
+            . '<p>' . t('Warst du das nicht? Dann ignoriere diese Mail einfach, dein Passwort bleibt gleich.') . '</p>',
+            t('Neues Passwort festlegen'), $link);
+        return send_mail([$u['email']], t('Passwort zurücksetzen – %s', cfg('app_name')), $html);
+    });
 }

@@ -98,8 +98,8 @@ function send_mail(array $to, string $subject, string $html, array $attachments 
 function mail_html(string $heading, string $bodyHtml, ?string $btnText = null, ?string $btnUrl = null): string {
     $logo = e(base_url() . '/assets/logo-mail.jpg');
     $btn = $btnText && $btnUrl ? '<p style="margin:26px 0 6px"><a href="' . e($btnUrl) . '" style="background:#FFC61A;color:#000;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:8px;display:inline-block">' . e($btnText) . '</a></p>'
-        . '<p style="font-size:12px;color:#6E7687;word-break:break-all">Falls der Knopf nicht geht, diesen Link öffnen:<br>' . e($btnUrl) . '</p>' : '';
-    return '<!doctype html><html><body style="margin:0;background:#F2F2F4;font-family:Segoe UI,Arial,sans-serif;color:#1b1b1f">
+        . '<p style="font-size:12px;color:#6E7687;word-break:break-all">' . t('Falls der Knopf nicht geht, diesen Link öffnen:') . '<br>' . e($btnUrl) . '</p>' : '';
+    return '<!doctype html><html lang="' . lang() . '"><body style="margin:0;background:#F2F2F4;font-family:Segoe UI,Arial,sans-serif;color:#1b1b1f">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#F2F2F4;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;overflow:hidden">
 <tr><td style="background:#000;padding:14px 28px;border-bottom:4px solid #E3172B"><img src="' . $logo . '" alt="EventCrew-Family" height="64" style="display:block;border-radius:50%"></td></tr>
@@ -107,7 +107,7 @@ function mail_html(string $heading, string $bodyHtml, ?string $btnText = null, ?
 <h1 style="margin:0 0 14px;font-size:22px;color:#000">' . e($heading) . '</h1>
 <div style="font-size:15px;line-height:1.55">' . $bodyHtml . '</div>' . $btn . '
 </td></tr>
-<tr><td style="padding:16px 28px;background:#F2F2F4;color:#6E7687;font-size:12px">' . e(cfg('app_name')) . ' · Diese E-Mail wurde automatisch versendet.</td></tr>
+<tr><td style="padding:16px 28px;background:#F2F2F4;color:#6E7687;font-size:12px">' . e(cfg('app_name')) . ' · ' . t('Diese E-Mail wurde automatisch versendet.') . '</td></tr>
 </table></td></tr></table></body></html>';
 }
 
@@ -117,35 +117,43 @@ function shift_line(array $s): string {
     return '<b>' . e($s['event_title'] ?? '') . '</b><br>' . e($s['position']) . ' · ' . fdate($s['start_at'], false) . ', ' . ftime($s['start_at']) . '–' . ftime($s['end_at']);
 }
 
-/* ---------------- Benachrichtigungen ---------------- */
+/* ---------------- Benachrichtigungen (jeweils in der Sprache der Empfaenger) ---------------- */
 
-/** Info an Admins: neue Meldung eines Mitarbeiters */
+/** Info an Event-Manager: neue Meldung */
 function notify_new_application(int $assignmentId): void {
     $a = db_one('SELECT a.*, u.name, s.position, s.start_at, s.end_at, s.event_id, e.title AS event_title FROM assignments a JOIN users u ON u.id = a.user_id JOIN shifts s ON s.id = a.shift_id JOIN events e ON e.id = s.event_id WHERE a.id = ?', [$assignmentId]);
     if (!$a) { return; }
-    $to = (array) (graph_cfg()['admin_notify'] ?? []);
-    if (!$to) { $to = array_column(db_all("SELECT email FROM users WHERE role = 'admin' AND active = 1"), 'email'); }
-    $html = mail_html('Neue Meldung: ' . $a['name'], '<p>' . e($a['name']) . ' möchte arbeiten:</p><p>' . shift_line($a) . '</p>' . ($a['note'] ? '<p>Nachricht: „' . e($a['note']) . '“</p>' : ''), 'Jetzt freigeben', abs_url('event', ['id' => $a['event_id']]));
-    send_mail($to, 'Neue Meldung: ' . $a['name'] . ' – ' . $a['event_title'], $html);
+    $extra = (array) (graph_cfg()['admin_notify'] ?? []);
+    $groups = [];
+    if ($extra) { $groups[default_lang()] = $extra; }
+    else { foreach (db_all("SELECT email, lang FROM users WHERE role IN ('admin','superadmin') AND active = 1 AND password_hash IS NOT NULL") as $u) { $groups[lang_of($u)][] = $u['email']; } }
+    foreach ($groups as $l => $to) {
+        with_lang($l, function () use ($a, $to) {
+            $html = mail_html(t('Neue Meldung: %s', $a['name']), '<p>' . t('%s möchte mithelfen:', e($a['name'])) . '</p><p>' . shift_line($a) . '</p>' . ($a['note'] ? '<p>' . t('Nachricht') . ': „' . e($a['note']) . '“</p>' : ''), t('Jetzt freigeben'), abs_url('event', ['id' => $a['event_id']]));
+            send_mail($to, t('Neue Meldung: %s', $a['name']) . ' – ' . $a['event_title'], $html);
+        });
+    }
 }
 
-/** Info an Mitarbeiter: bestaetigt / abgelehnt / eingeteilt / entfernt */
+/** Info an die Person: bestaetigt / abgelehnt / eingeteilt / entfernt */
 function notify_assignment_status(int $assignmentId, string $what): void {
-    $a = db_one('SELECT a.*, u.name, u.email, s.position, s.start_at, s.end_at, s.notes, s.event_id, e.title AS event_title, e.location, e.meet_point FROM assignments a JOIN users u ON u.id = a.user_id JOIN shifts s ON s.id = a.shift_id JOIN events e ON e.id = s.event_id WHERE a.id = ?', [$assignmentId]);
+    $a = db_one('SELECT a.*, u.name, u.email, u.lang, s.position, s.start_at, s.end_at, s.notes, s.event_id, e.title AS event_title, e.location, e.meet_point FROM assignments a JOIN users u ON u.id = a.user_id JOIN shifts s ON s.id = a.shift_id JOIN events e ON e.id = s.event_id WHERE a.id = ?', [$assignmentId]);
     if (!$a) { return; }
-    $first = e(explode(' ', $a['name'])[0]);
-    $line = '<p>' . shift_line($a) . ($a['location'] ? '<br>' . e($a['location']) : '') . ($a['meet_point'] ? '<br>Treffpunkt: ' . e($a['meet_point']) : '') . '</p>' . ($a['notes'] ? '<p>ℹ️ ' . e($a['notes']) . '</p>' : '');
-    $m = [
-        'approved' => ['Du bist eingeplant ✔', "Hallo $first, deine Meldung wurde bestätigt:" ],
-        'assigned' => ['Du wurdest eingeteilt', "Hallo $first, du wurdest für folgenden Einsatz eingeteilt:"],
-        'rejected' => ['Meldung leider abgelehnt', "Hallo $first, für diesen Einsatz konnten wir dich diesmal leider nicht einplanen:"],
-        'removed'  => ['Einsatz abgesagt', "Hallo $first, du wurdest aus folgendem Einsatz genommen:"],
-    ][$what] ?? null;
-    if (!$m) { return; }
-    send_mail([$a['email']], $m[0] . ' – ' . $a['event_title'], mail_html($m[0], '<p>' . $m[1] . '</p>' . $line, 'Alle Infos zum Event', abs_url('info', ['id' => $a['event_id']])));
+    with_lang(lang_of($a), function () use ($a, $what) {
+        $first = e(explode(' ', $a['name'])[0]);
+        $line = '<p>' . shift_line($a) . ($a['location'] ? '<br>' . e($a['location']) : '') . ($a['meet_point'] ? '<br>' . t('Treffpunkt') . ': ' . e($a['meet_point']) : '') . '</p>' . ($a['notes'] ? '<p>ℹ️ ' . e($a['notes']) . '</p>' : '');
+        $m = [
+            'approved' => [t('Du bist eingeplant ✔'), t('Hallo %s, deine Meldung wurde bestätigt:', $first)],
+            'assigned' => [t('Du wurdest eingeteilt'), t('Hallo %s, du wurdest für folgenden Einsatz eingeteilt:', $first)],
+            'rejected' => [t('Meldung leider abgelehnt'), t('Hallo %s, für diesen Einsatz konnten wir dich diesmal leider nicht einplanen:', $first)],
+            'removed'  => [t('Einsatz abgesagt'), t('Hallo %s, du wurdest aus folgendem Einsatz genommen:', $first)],
+        ][$what] ?? null;
+        if (!$m) { return; }
+        send_mail([$a['email']], $m[0] . ' – ' . $a['event_title'], mail_html($m[0], '<p>' . $m[1] . '</p>' . $line, t('Alle Infos zum Event'), abs_url('info', ['id' => $a['event_id']])));
+    });
 }
 
-/** Info an alle aktiven Mitarbeiter: neue freigegebene Schichten fuer ein Event (max. 1x pro 15 Min. pro Event) */
+/** Info an die ganze Crew: freigegebene Schichten mit freien Plaetzen (max. 1x pro 15 Min. pro Event), eine BCC-Mail pro Sprache */
 function notify_shifts_released(int $eventId): void {
     $key = 'notify_ev_' . $eventId;
     if ((int) setting($key, '0') > time() - 900) { return; }
@@ -153,12 +161,37 @@ function notify_shifts_released(int $eventId): void {
         FROM shifts s JOIN events e ON e.id = s.event_id WHERE s.event_id = ? AND s.released = 1 AND s.start_at >= ? ORDER BY s.start_at", [$eventId, date('Y-m-d H:i')]);
     $shifts = array_filter($shifts, fn($s) => $s['approved'] < $s['needed']);
     if (!$shifts) { return; }
-    $staff = array_column(db_all("SELECT email FROM users WHERE active = 1 AND role = 'staff'"), 'email');
-    if (!$staff) { return; }
+    $groups = [];
+    foreach (db_all("SELECT email, lang FROM users WHERE active = 1 AND role = 'staff' AND password_hash IS NOT NULL") as $u) { $groups[lang_of($u)][] = $u['email']; }
+    if (!$groups) { return; }
     $title = reset($shifts)['event_title'];
-    $list = '';
-    foreach ($shifts as $s) { $list .= '<li style="margin-bottom:8px">' . e($s['position']) . ' · ' . fdate($s['start_at'], false) . ', ' . ftime($s['start_at']) . '–' . ftime($s['end_at']) . ' (' . ($s['needed'] - $s['approved']) . ' frei)</li>'; }
-    $html = mail_html('Neue Einsätze: ' . $title, '<p>Für <b>' . e($title) . '</b> suchen wir Leute:</p><ul style="padding-left:18px">' . $list . '</ul><p>Die Plätze sind begrenzt – melde dich direkt im Portal.</p>', 'Jetzt melden', abs_url('info', ['id' => $eventId]));
-    // Ein Versand mit allen Mitarbeitern in BCC (Adressen bleiben privat)
-    if (send_mail([], 'Neue Einsätze: ' . $title, $html, [], [], $staff)) { setting_set($key, (string) time()); }
+    $ok = false;
+    foreach ($groups as $l => $bcc) {
+        $ok = with_lang($l, function () use ($shifts, $title, $eventId, $bcc) {
+            $list = '';
+            foreach ($shifts as $s) { $list .= '<li style="margin-bottom:8px">' . e($s['position']) . ' · ' . fdate($s['start_at'], false) . ', ' . ftime($s['start_at']) . '–' . ftime($s['end_at']) . ' (' . t('%d frei', $s['needed'] - $s['approved']) . ')</li>'; }
+            $html = mail_html(t('Neue Einsätze: %s', $title), '<p>' . t('Für <b>%s</b> suchen wir Leute:', e($title)) . '</p><ul style="padding-left:18px">' . $list . '</ul><p>' . t('Die Plätze sind begrenzt – melde dich direkt im Portal.') . '</p>', t('Jetzt melden'), abs_url('info', ['id' => $eventId]));
+            return send_mail([], t('Neue Einsätze: %s', $title), $html, [], [], $bcc);   // Adressen bleiben privat (BCC)
+        }) || $ok;
+    }
+    if ($ok) { setting_set($key, (string) time()); }
+}
+
+/** Neuigkeit an die ganze Crew und alle Event-Manager (ohne Administrator), eine BCC-Mail pro Sprache. Gibt die Zahl der Empfaenger zurueck. */
+function notify_news(int $newsId): int {
+    $n = db_one('SELECT n.*, e.title AS event_title FROM news n LEFT JOIN events e ON e.id = n.event_id WHERE n.id = ?', [$newsId]);
+    if (!$n) { return 0; }
+    $groups = []; $count = 0;
+    foreach (db_all("SELECT email, lang FROM users WHERE active = 1 AND role IN ('staff','admin') AND password_hash IS NOT NULL") as $u) { $groups[lang_of($u)][] = $u['email']; $count++; }
+    $sent = 0;
+    foreach ($groups as $l => $bcc) {
+        $ok = with_lang($l, function () use ($n, $bcc) {
+            $body = '<div style="white-space:pre-line">' . e($n['body']) . '</div>' . ($n['event_title'] ? '<p>' . t('Zum Event') . ': <b>' . e($n['event_title']) . '</b></p>' : '');
+            $link = $n['event_id'] ? abs_url('info', ['id' => $n['event_id']]) : abs_url('news');
+            return send_mail([], '📣 ' . $n['title'], mail_html($n['title'], $body, $n['event_id'] ? t('Alle Infos zum Event') : t('Im Portal ansehen'), $link), [], [], $bcc);
+        });
+        if ($ok) { $sent += count($bcc); }
+    }
+    if ($sent) { db_update('news', $newsId, ['mailed_at' => now()]); }
+    return $sent;
 }

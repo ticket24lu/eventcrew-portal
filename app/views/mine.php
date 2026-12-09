@@ -1,7 +1,7 @@
 <div class="card">
-  <?php if (!$rows): ?><div class="empty"><b>Noch keine Einsätze</b><a href="<?= e(url('shifts')) ?>">Zu den offenen Schichten →</a></div><?php else: ?>
+  <?php if (!$rows): ?><div class="empty"><b><?= e(t('Noch keine Einsätze')) ?></b><a href="<?= e(url('shifts')) ?>"><?= e(t('Zu den offenen Schichten')) ?> →</a></div><?php else: ?>
   <div class="scroll"><table class="tbl">
-    <thead><tr><th>Datum</th><th>Event</th><th>Position</th><th>Zeit</th><th>Status</th></tr></thead>
+    <thead><tr><th><?= e(t('Datum')) ?></th><th><?= e(t('Event')) ?></th><th><?= e(t('Bereich')) ?></th><th><?= e(t('Zeit')) ?></th><th><?= e(t('Status')) ?></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr>

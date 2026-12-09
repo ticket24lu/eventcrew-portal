@@ -8,7 +8,7 @@ document.addEventListener('click', function (e) {
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-copy]'); if (!b) return;
   var el = document.querySelector(b.getAttribute('data-copy')); if (!el) return;
-  var done = function () { var t = b.textContent; b.textContent = 'Kopiert ✓'; setTimeout(function () { b.textContent = t; }, 1800); };
+  var done = function () { var t = b.textContent; b.textContent = b.getAttribute('data-done') || '✓'; setTimeout(function () { b.textContent = t; }, 1800); };
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(el.value).then(done, function () { el.select(); document.execCommand('copy'); done(); }); }
   else { el.select(); document.execCommand('copy'); done(); }
 });
@@ -34,9 +34,7 @@ if ('serviceWorker' in navigator) {
   });
   if (isIOS) {   // iPhone / iPad: Installation nur ueber das Teilen-Menue
     var safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-    txt.innerHTML = safari
-      ? 'Tippe unten auf <b>Teilen</b> <span aria-hidden="true">⬆︎</span> und dann auf <b>„Zum Home-Bildschirm“</b>.'
-      : 'Öffne diese Seite in <b>Safari</b>, dann Teilen <span aria-hidden="true">⬆︎</span> → <b>„Zum Home-Bildschirm“</b>.';
+    txt.innerHTML = safari ? bar.getAttribute('data-ios-safari') : bar.getAttribute('data-ios-other');
     btn.hidden = true; bar.hidden = false;
   }
   btn.addEventListener('click', function () {
@@ -76,7 +74,7 @@ if ('serviceWorker' in navigator) {
     inp.setAttribute('autocomplete', 'off');
     inp.maxLength = isDate ? 10 : 5;
     inp.pattern = isDate ? '\\d{2}\\.\\d{2}\\.\\d{4}' : '([01]\\d|2[0-3]):[0-5]\\d';
-    inp.title = isDate ? 'Datum als TT.MM.JJJJ' : 'Uhrzeit als HH:MM (24 Std.)';
+    inp.title = isDate ? 'TT.MM.JJJJ' : 'HH:MM';
     inp.addEventListener('input', function (e) {   // Punkt / Doppelpunkt automatisch einfuegen
       if (e.inputType && e.inputType.indexOf('delete') === 0) return;
       var v = inp.value;

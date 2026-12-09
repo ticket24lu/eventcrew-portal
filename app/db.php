@@ -119,6 +119,25 @@ function db_migrate(PDO $pdo, string $driver): void {
             "ALTER TABLE events ADD COLUMN location_url VARCHAR(500) DEFAULT ''",
             "INSERT INTO locations (name, address, url, is_default, created_at) VALUES ('Patinoire Kockelscheuer', '42, rue de Bettembourg, L-1899 Luxembourg', 'https://www.kockelscheuer.com/de', 1, '" . date('Y-m-d H:i:s') . "')",
         ],
+        // 1.2.0: Sprache pro Person (lb, de, fr; leer = Standard des Portals)
+        3 => [
+            "ALTER TABLE users ADD COLUMN lang VARCHAR(5) DEFAULT ''",
+        ],
+        // 1.2.0: Rolle Administrator (voller Zugang, unsichtbar) – der erste Admin aus der Ersteinrichtung wird Administrator; Neuigkeiten
+        4 => [
+            "UPDATE users SET role = 'superadmin' WHERE id = (SELECT MIN(id) FROM users WHERE role = 'admin')",
+            "CREATE TABLE IF NOT EXISTS news (
+                id $pk,
+                title VARCHAR(255) NOT NULL,
+                body TEXT,
+                event_id INT NULL,
+                pinned INT NOT NULL DEFAULT 0,
+                created_by INT NULL,
+                mailed_at VARCHAR(20) NULL,
+                created_at VARCHAR(20) NOT NULL,
+                updated_at VARCHAR(20) NOT NULL
+            )$tail",
+        ],
     ];
     $last = max(array_keys($steps));
     if ($version >= $last) { return; }
