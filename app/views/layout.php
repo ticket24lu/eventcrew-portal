@@ -51,15 +51,15 @@ $moreBadge = array_sum(array_column($more, 4));
 </head>
 <body>
 <header class="top"><div class="in">
-  <a class="logo" href="<?= e(url('dashboard')) ?>"><img src="assets/logo.jpg" alt="EventCrew-Family"><b class="brand-t">EventCrew<em>-Family</em></b><span>Team</span></a>
+  <a class="logo" href="<?= e(url('dashboard')) ?>"><img src="assets/logo.jpg" alt="EventCrew-Family"><b class="brand-t">EventCrew<em>-Family</em></b></a>
   <?php if ($me): ?>
   <nav class="nav" aria-label="<?= e(t('Menü')) ?>">
     <?php foreach ($nav as [$k, $label, $short, $ic, $badge]): ?>
       <a href="<?= e(url($k)) ?>" class="<?= $active === $k ? 'on' : '' ?>" title="<?= e($label) ?>"><?= $icon($ic) ?><span class="lbl"><?= e($label) ?></span><?= $badge ? '<span class="dot">' . $badge . '</span>' : '' ?></a>
     <?php endforeach; ?>
   </nav>
-  <?= lang_switch('top') ?>
-  <details class="usermenu">
+  <?= lang_switch('hdr') ?>
+  <details class="dd usermenu">
     <summary aria-label="<?= e(t('Profilmenü')) ?>">
       <span class="name"><b><?= e($me['name']) ?></b><small><?= e(role_label($me['role'])) ?></small></span>
       <span class="av"><?= initials($me['name']) ?><?= array_sum(array_column($extra, 3)) ? '<i class="pip"></i>' : '' ?></span>
@@ -84,7 +84,7 @@ $moreBadge = array_sum(array_column($more, 4));
   <?php foreach (flash() as [$t, $m]): ?><div class="flash <?= e($t) ?>"><?= e($m) ?></div><?php endforeach; ?>
   <?= $content ?>
   <p class="muted" style="text-align:center;font-size:12px;margin-top:30px"><?= e(cfg('app_name')) ?> · <?= e(t('Version')) ?> <?= e(app_version()) ?></p>
-  <div style="display:flex;justify-content:center;margin-top:6px"><?= lang_switch('foot') ?></div>
+  <div style="display:flex;justify-content:center;margin-top:6px"><?= lang_switch('foot up') ?></div>
 </main>
 <?php if ($me): ?>
 <nav class="tabbar" aria-label="<?= e(t('Menü')) ?>">

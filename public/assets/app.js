@@ -89,13 +89,15 @@ if ('serviceWorker' in navigator) {
 
 // ---------- Menue: Profil-Menue schliessen, "Mehr"-Blatt auf dem Handy ----------
 (function () {
-  var um = document.querySelector('.usermenu');
-  document.addEventListener('click', function (e) { if (um && um.open && !um.contains(e.target)) um.open = false; });
+  // Dropdowns (Profil, Sprache): nur eins offen, schliessen bei Klick daneben
+  var dds = Array.prototype.slice.call(document.querySelectorAll('details.dd')), um = null;
+  document.addEventListener('click', function (e) { dds.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; }); });
+  dds.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) dds.forEach(function (o) { if (o !== d) o.open = false; }); }); });
   var sheet = document.getElementById('moreSheet');
   function show(v) { if (!sheet) return; sheet.hidden = !v; document.body.style.overflow = v ? 'hidden' : ''; }
   document.querySelectorAll('[data-sheet-open]').forEach(function (b) { b.addEventListener('click', function () { show(true); }); });
   document.querySelectorAll('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', function () { show(false); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); if (um) um.open = false; } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); dds.forEach(function (d) { d.open = false; }); } });
 })();
 
 // ---------- Ort-Auswahl im Event-Formular ----------

@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   // Design-Dateien und Icons: sofort aus dem Speicher, im Hintergrund aktualisieren
   if (url.pathname.includes('/assets/')) {
     e.respondWith(caches.open(CACHE).then(async (c) => {
-      const hit = await c.match(req, { ignoreSearch: true });
+      const hit = await c.match(req);
       const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
       return hit || net;
     }));

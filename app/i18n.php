@@ -58,13 +58,27 @@ function mon_short(int $m): string {
 function oclock(): string { return ['lb' => 'Auer', 'de' => 'Uhr', 'fr' => ''][lang()]; }
 function with_oclock(string $time): string { $o = oclock(); return $o === '' ? $time : $time . ' ' . $o; }
 
-/** Kleine Sprachauswahl LB · DE · FR */
+/** Flagge als kleines SVG (Emoji-Flaggen zeigt Windows nicht an) */
+function lang_flag(string $l): string {
+    $f = [
+        'lb' => '<rect width="20" height="4.67" fill="#ED2939"/><rect y="4.67" width="20" height="4.67" fill="#fff"/><rect y="9.33" width="20" height="4.67" fill="#00A1DE"/>',
+        'de' => '<rect width="20" height="4.67" fill="#000"/><rect y="4.67" width="20" height="4.67" fill="#DD0000"/><rect y="9.33" width="20" height="4.67" fill="#FFCE00"/>',
+        'fr' => '<rect width="6.67" height="14" fill="#0055A4"/><rect x="6.67" width="6.67" height="14" fill="#fff"/><rect x="13.33" width="6.67" height="14" fill="#EF4135"/>',
+    ][$l] ?? '';
+    return '<svg class="flag" viewBox="0 0 20 14" aria-hidden="true">' . $f . '</svg>';
+}
+
+/** Sprachauswahl als Dropdown mit Flaggen */
 function lang_switch(string $class = ''): string {
     $back = (string) ($_SERVER['REQUEST_URI'] ?? '');
     $back = preg_match('#index\.php\?p=[a-z_]+[^"\'<>]*$#', $back, $m) ? $m[0] : '';
-    $h = '<nav class="langsw ' . e($class) . '" aria-label="Sprache / Langue">';
-    foreach (LANG_SHORT as $k => $s) {
-        $h .= '<a href="' . e(url('lang', ['l' => $k] + ($back !== '' ? ['back' => $back] : []))) . '" class="' . (lang() === $k ? 'on' : '') . '" lang="' . $k . '" title="' . e(LANGS[$k]) . '">' . $s . '</a>';
+    $cur = lang();
+    $h = '<details class="dd langdd ' . e($class) . '"><summary aria-label="' . e(t('Sprache')) . ': ' . e(LANGS[$cur]) . '">'
+        . lang_flag($cur) . '<span class="code">' . LANG_SHORT[$cur] . '</span>'
+        . '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu">';
+    foreach (LANGS as $k => $name) {
+        $h .= '<a href="' . e(url('lang', ['l' => $k] + ($back !== '' ? ['back' => $back] : []))) . '" class="' . ($cur === $k ? 'on' : '') . '" lang="' . $k . '" hreflang="' . $k . '">'
+            . lang_flag($k) . '<span>' . e($name) . '</span>' . ($cur === $k ? '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>' : '') . '</a>';
     }
-    return $h . '</nav>';
+    return $h . '</div></details>';
 }

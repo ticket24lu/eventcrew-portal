@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.1
+- Sprachauswahl als Dropdown mit Flaggen (Lëtzebuergesch, Deutsch, Français) – oben, auf der Anmeldeseite und unten auf jeder Seite
+- Menüleiste aufgeräumt: kein Überlappen mehr; bei mittlerer Bildschirmbreite nur Symbole, der aktive Bereich behält seinen Namen
+- Behoben: nach einem Update konnte die App noch das alte Design aus dem Speicher zeigen
+
 ## 1.2.0
 - Drei Sprachen: Lëtzebuergesch (Standard), Deutsch und Français – Umschalter LB · DE · FR oben und auf der Anmeldeseite
 - Jede Person hat ihre eigene Sprache (Mein Konto); Einladungen, Info-Mails, Neuigkeiten kommen in dieser Sprache
