@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.1.0
+- Events über mehrere Tage: ersten und letzten Tag eintragen, Anzeige z. B. „Freitag, 11.06. – Sonntag, 13.06.2027 · 3 Tage“
+- Schichten pro Tag: Tag aus einer Liste wählen, Schichten nach Tagen gruppiert, „+ Schicht an diesem Tag“
+- Neu: „Gleiche Schicht an allen Tagen anlegen“ mit einem Klick
+- Flyer, Team-Plan und Text zum Teilen zeigen bei mehrtägigen Events den Tag zu jeder Schicht
+- Orte: Patinoire Kockelscheuer (42, rue de Bettembourg, L-1899 Luxembourg) ist als Standard vorausgewählt
+- Anderen Ort direkt beim Event eingeben und für später speichern; Verwaltung unter Einstellungen > Orte (bearbeiten, löschen, Standard wählen)
+- Webseite des Orts wird auf der Event-Seite fürs Team verlinkt
+
 ## 1.0.0
 - Erste Version des EventCrew-Family Team-Portals (abgeleitet vom Ticket24 Team-Portal)
 - Eigener Login mit E-Mail und Passwort, Zugang nur per Einladung durch den Event-Manager

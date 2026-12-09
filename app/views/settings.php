@@ -1,5 +1,5 @@
 <?php
-$tabs = ['allgemein' => 'Allgemein', 'email' => 'E-Mail (Microsoft 365)', 'flyer' => 'Flyer', 'updates' => 'Updates'];
+$tabs = ['allgemein' => 'Allgemein', 'orte' => 'Orte', 'email' => 'E-Mail (Microsoft 365)', 'flyer' => 'Flyer', 'updates' => 'Updates'];
 $g = graph_cfg(); $graw = (array) (cfg_raw('graph') ?? []);
 $hasSecret = !empty($g['client_secret']);
 $cronUrl = base_url() . '/index.php?p=cron&key=' . cfg('cron_key');
@@ -29,6 +29,40 @@ $fl = (array) cfg('flyer', []);
     <input type="text" readonly value="<?= e($cronUrl) ?>" onclick="this.select()" style="font-family:monospace;font-size:12.5px">
     <p class="muted" style="font-size:13px">oder mit Shell: <code style="word-break:break-all">php <?= e(dirname(APP_DIR)) ?>/cron/cron.php</code></p>
     <form method="post" action="<?= e(url('settings', ['tab' => 'allgemein'])) ?>"><?= csrf_field() ?><button class="btn ghost sm" name="a" value="cron_regen" data-confirm="Neuen Cron-Link erzeugen? Der alte funktioniert dann nicht mehr.">Neuen Cron-Link erzeugen</button></form>
+  </div>
+</div>
+
+<?php elseif ($tab === 'orte'):
+  $editLoc = isset($_GET['loc']) ? db_one('SELECT * FROM locations WHERE id = ?', [(int) $_GET['loc']]) : null; ?>
+<div class="grid side-grid" style="align-items:start">
+  <div class="card">
+    <div class="card-h"><h2>Gespeicherte Orte</h2><span class="b"><?= count($locations) ?></span></div>
+    <p class="muted" style="margin-top:0;font-size:14px">Der Standard-Ort ist bei neuen Events schon ausgewählt. Neue Orte kannst du hier oder direkt beim Anlegen eines Events speichern.</p>
+    <?php if (!$locations): ?><div class="empty"><b>Noch keine Orte</b>Rechts den ersten Ort anlegen.</div><?php endif; ?>
+    <?php foreach ($locations as $l): ?>
+      <div class="person" style="margin-bottom:6px">
+        <div style="flex:1;min-width:0"><span class="n"><?= e($l['name']) ?></span> <?= $l['is_default'] ? '<span class="b ok">Standard</span>' : '' ?>
+          <br><small><?= e($l['address'] ?: 'ohne Adresse') ?><?php if ($l['url']): ?> · <a href="<?= e($l['url']) ?>" target="_blank" rel="noopener">Webseite ↗</a><?php endif; ?></small></div>
+        <form method="post" action="<?= e(url('settings', ['tab' => 'orte'])) ?>" class="row"><?= csrf_field() ?><input type="hidden" name="loc_id" value="<?= (int) $l['id'] ?>">
+          <?php if (!$l['is_default']): ?><button class="btn ghost sm" name="a" value="loc_default">Als Standard</button><?php endif; ?>
+          <a class="btn ghost sm" href="<?= e(url('settings', ['tab' => 'orte', 'loc' => $l['id']])) ?>">Bearbeiten</a>
+          <button class="btn bad sm" name="a" value="loc_delete" data-confirm="Ort „<?= e($l['name']) ?>“ löschen? Bestehende Events behalten ihre Adresse.">Löschen</button>
+        </form>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <div class="card">
+    <h3><?= $editLoc ? 'Ort bearbeiten' : 'Neuen Ort hinzufügen' ?></h3>
+    <form method="post" action="<?= e(url('settings', ['tab' => 'orte'])) ?>">
+      <?= csrf_field() ?><input type="hidden" name="a" value="loc_save"><input type="hidden" name="loc_id" value="<?= (int) ($editLoc['id'] ?? 0) ?>">
+      <div class="f"><label>Name</label><input type="text" name="name" required value="<?= e($editLoc['name'] ?? '') ?>" placeholder="z. B. Patinoire Kockelscheuer"></div>
+      <div class="f"><label>Adresse</label><input type="text" name="address" value="<?= e($editLoc['address'] ?? '') ?>" placeholder="Straße, PLZ Ort"></div>
+      <div class="f"><label>Webseite <span class="muted" style="font-weight:400">optional</span></label><input type="url" name="url" value="<?= e($editLoc['url'] ?? '') ?>" placeholder="https://…"></div>
+      <div class="f"><label class="check"><input type="checkbox" name="is_default" value="1" <?= !empty($editLoc['is_default']) ? 'checked' : '' ?>> Standard-Ort für neue Events</label></div>
+      <div class="row"><button class="btn"><?= $editLoc ? 'Speichern' : '+ Ort hinzufügen' ?></button>
+        <?php if ($editLoc): ?><a class="btn ghost" href="<?= e(url('settings', ['tab' => 'orte'])) ?>">Abbrechen</a><?php endif; ?></div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Änderungen gelten für neue Events. Bestehende Events behalten ihre Adresse, bis du dort den Ort neu auswählst.</p>
+    </form>
   </div>
 </div>
 

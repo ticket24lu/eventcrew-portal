@@ -106,6 +106,19 @@ function db_migrate(PDO $pdo, string $driver): void {
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             )$tail",
         ],
+        // 1.1.0: gespeicherte Orte (Standard: Patinoire Kockelscheuer) und Webseite des Orts am Event
+        2 => [
+            "CREATE TABLE IF NOT EXISTS locations (
+                id $pk,
+                name VARCHAR(190) NOT NULL,
+                address VARCHAR(255) DEFAULT '',
+                url VARCHAR(500) DEFAULT '',
+                is_default INT NOT NULL DEFAULT 0,
+                created_at VARCHAR(20) NOT NULL
+            )$tail",
+            "ALTER TABLE events ADD COLUMN location_url VARCHAR(500) DEFAULT ''",
+            "INSERT INTO locations (name, address, url, is_default, created_at) VALUES ('Patinoire Kockelscheuer', '42, rue de Bettembourg, L-1899 Luxembourg', 'https://www.kockelscheuer.com/de', 1, '" . date('Y-m-d H:i:s') . "')",
+        ],
     ];
     $last = max(array_keys($steps));
     if ($version >= $last) { return; }

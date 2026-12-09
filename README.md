@@ -10,8 +10,8 @@ Abgeleitet vom Ticket24 Team-Portal, aber **ohne** WordPress-Anbindung, ohne Abr
 |---|---|---|
 | **Login** | E-Mail + Passwort | E-Mail + Passwort, Zugang nur per Einladung |
 | **Team** | Leute per E-Mail einladen, Einladung erneut senden, Passwort-Link senden, Rolle, sperren, löschen | Eigene Daten und Passwort unter „Mein Konto“ |
-| **Events** | Anlegen mit Datum, Ort, Adresse, Treffpunkt, Dresscode, Kontakt, Infotext, Bild; verstecken; löschen | Event-Seite mit allen Infos, Karte und Schichten |
-| **Schichten** | Bereich, Datum, Von–Bis, Anzahl Personen, Hinweis; freigeben oder als Entwurf halten; Leute direkt einteilen | „Ich bin dabei“ mit Nachricht; abmelden (bestätigte Einsätze bis 48 Std. vorher) |
+| **Events** | Anlegen für einen oder mehrere Tage, Ort aus gespeicherter Liste (Standard: Patinoire Kockelscheuer) oder neu, Treffpunkt, Dresscode, Kontakt, Infotext, Bild; verstecken; löschen | Event-Seite mit allen Infos, Karte und Schichten |
+| **Schichten** | Pro Tag (oder an allen Tagen auf einmal): Bereich, Von–Bis, Anzahl Personen, Hinweis; freigeben oder als Entwurf halten; Leute direkt einteilen | „Ich bin dabei“ mit Nachricht; abmelden (bestätigte Einsätze bis 48 Std. vorher) |
 | **Freigabe** | Anmeldungen bestätigen oder ablehnen (Übersicht + Event-Seite), Warnung bei Überbesetzung | Status „Angefragt / Bestätigt / Abgelehnt“ |
 | **Material** | Flyer (PDF, A4, mit QR-Code), Team-Plan (PDF), Text zum Teilen für WhatsApp, QR-Code als Bild, ganzes Team per Mail informieren | – |
 

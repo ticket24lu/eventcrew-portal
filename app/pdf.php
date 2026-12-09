@@ -106,10 +106,37 @@ function event_image_file(array $ev): ?string {
     $f = $ev['image'] ? DATA_DIR . '/uploads/' . basename((string) $ev['image']) : '';
     return $f && is_file($f) ? $f : null;
 }
+const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+/**
+ * Tage eines Events (JJJJ-MM-TT). Endet ein Event am Folgetag vor 06:00 (z. B. 18:00–02:00),
+ * zaehlt das nicht als eigener Tag.
+ */
+function event_days(array $ev): array {
+    if (empty($ev['start_at'])) { return []; }
+    $d = substr((string) $ev['start_at'], 0, 10);
+    $last = $ev['end_at'] ? substr((string) $ev['end_at'], 0, 10) : $d;
+    if ($last > $d && substr((string) $ev['end_at'], 11, 5) <= '06:00') { $last = date('Y-m-d', strtotime($last . ' -1 day')); }
+    $days = [];
+    for ($t = strtotime($d); $t <= strtotime($last) && count($days) < 31; $t = strtotime('+1 day', $t)) { $days[] = date('Y-m-d', $t); }
+    return $days ?: [$d];
+}
+function is_multiday(array $ev): bool { return count(event_days($ev)) > 1; }
+function day_label(string $date, bool $long = true): string {
+    $t = strtotime($date);
+    return ($long ? WD_LONG[(int) date('w', $t)] : WD[(int) date('w', $t)]) . ', ' . date($long ? 'd.m.Y' : 'd.m.', $t);
+}
+
 function ev_when(array $ev): string {
     if (!$ev['start_at']) { return 'Datum folgt'; }
-    $d = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][(int) date('w', strtotime($ev['start_at']))] . ', ' . date('d.m.Y', strtotime($ev['start_at']));
+    $days = event_days($ev);
     $t = date('H:i', strtotime($ev['start_at']));
+    if (count($days) > 1) {
+        $first = strtotime($days[0]); $lastD = strtotime(end($days));
+        $s = WD_LONG[(int) date('w', $first)] . ', ' . date('d.m.', $first) . ' – ' . WD_LONG[(int) date('w', $lastD)] . ', ' . date('d.m.Y', $lastD);
+        return $s . ' · ' . count($days) . ' Tage';
+    }
+    $d = day_label($days[0]);
     if ($t !== '00:00') { $d .= ' · ' . $t . ($ev['end_at'] ? ' – ' . date('H:i', strtotime($ev['end_at'])) : '') . ' Uhr'; }
     return $d;
 }
@@ -146,10 +173,11 @@ function flyer_pdf(int $eventId): string {
     $top = $y;
     if ($shifts) {
         $pdf->text($mx, $y, (string) ($fl['headline'] ?? '') !== '' ? (string) $fl['headline'] : 'WIR SUCHEN DICH!', 17, true, $R); $y += 22;
-        foreach (array_slice($shifts, 0, 10) as $s) {
+        $multi = is_multiday($ev); $off = $multi ? 128 : 78;
+        foreach (array_slice($shifts, 0, $multi ? 12 : 10) as $s) {
             $free = max(0, (int) $s['needed'] - (int) $s['approved']);
-            $pdf->text($mx, $y, date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])), 11, true, $Y);
-            $pdf->text($mx + 78, $y, mb_strimwidth((string) $s['position'], 0, 34, '…') . '  ·  ' . ($free ? 'noch ' . $free . ' frei' : 'voll'), 11, false, $W);
+            $pdf->text($mx, $y, ($multi ? day_label(substr($s['start_at'], 0, 10), false) . '  ' : '') . date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])), 11, true, $Y);
+            $pdf->text($mx + $off, $y, mb_strimwidth((string) $s['position'], 0, $multi ? 26 : 34, '…') . '  ·  ' . ($free ? 'noch ' . $free . ' frei' : 'voll'), 11, false, $W);
             $y += 16;
         }
         $y += 6;
@@ -222,7 +250,7 @@ function plan_pdf(int $eventId): string {
         if ($y + 40 + min($rows, 3) * 18 > $ph - 50) { $head(); }
         $pdf->rect($mx, $y, $pw - 2 * $mx, 22, $Y);
         $pdf->text($mx + 8, $y + 15, mb_strimwidth((string) $s['position'], 0, 40, '…'), 11.5, true, $K);
-        $pdf->text($mx + 260, $y + 15, date('d.m.', strtotime($s['start_at'])) . '  ' . date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])) . ' Uhr', 10.5, true, $K);
+        $pdf->text($mx + 250, $y + 15, day_label(substr($s['start_at'], 0, 10), false) . '  ' . date('H:i', strtotime($s['start_at'])) . '–' . date('H:i', strtotime($s['end_at'])) . ' Uhr', 10.5, true, $K);
         $pdf->text($pw - $mx - 8, $y + 15, $conf . '/' . (int) $s['needed'] . ' bestätigt', 10, true, $K, 'R');
         $y += 22;
         if ($s['notes']) { $pdf->rect($mx, $y, $pw - 2 * $mx, 16, [255, 246, 214]); $pdf->text($mx + 8, $y + 11, 'Hinweis: ' . mb_strimwidth((string) $s['notes'], 0, 110, '…'), 8.5, false, $T); $y += 16; }

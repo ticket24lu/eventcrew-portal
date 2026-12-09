@@ -25,14 +25,30 @@ function event_form(array $old = []): array {
     $str = fn($k) => trim((string) ($_POST[$k] ?? ''));
     $sd = parse_date_lu($str('start_date')); $st = parse_time_lu($str('start_time')) ?: '00:00';
     $ed = parse_date_lu($str('end_date')) ?: $sd; $et = parse_time_lu($str('end_time'));
+    if ($ed < (string) $sd) { $ed = $sd; }
     $end = null;
     if ($sd && $et) {
         $end = "$ed $et";
-        if (strtotime($end) <= strtotime("$sd $st")) { $end = date('Y-m-d H:i', strtotime($end . ' +1 day')); }   // ueber Mitternacht
+        // ueber Mitternacht: letzter Abend endet erst am Folgetag (z. B. letzter Tag Sonntag, Ende 02:00 = Montag 02:00)
+        if (strtotime($end) <= strtotime("$sd $st") || ($ed !== $sd && $et <= '06:00')) { $end = date('Y-m-d H:i', strtotime($end . ' +1 day')); }
+    } elseif ($sd && $ed !== $sd) {
+        $end = "$ed 23:59";   // mehrtaegig ohne Endzeit
+    }
+    // Ort: gespeicherter Ort oder neuer Ort (optional fuer spaeter speichern)
+    $loc = ['location' => $str('location'), 'address' => $str('address'), 'location_url' => $str('location_url')];
+    if ($loc['location_url'] !== '' && !preg_match('#^https?://#i', $loc['location_url'])) { $loc['location_url'] = 'https://' . $loc['location_url']; }
+    $lid = (string) ($_POST['location_id'] ?? 'new');
+    if (ctype_digit($lid) && ($l = db_one('SELECT * FROM locations WHERE id = ?', [(int) $lid]))) {
+        $loc = ['location' => $l['name'], 'address' => $l['address'], 'location_url' => $l['url']];
+    } elseif ($lid === 'new' && !empty($_POST['save_location']) && $loc['location'] !== '') {
+        if (!db_one('SELECT id FROM locations WHERE LOWER(name) = ?', [mb_strtolower($loc['location'])])) {
+            db_insert('locations', ['name' => $loc['location'], 'address' => $loc['address'], 'url' => $loc['location_url'], 'is_default' => 0, 'created_at' => now()]);
+            flash('Neuer Ort „' . $loc['location'] . '“ gespeichert – er steht ab jetzt in der Auswahl.');
+        }
     }
     return [
         'title' => $str('title') ?: ($old['title'] ?? ''), 'start_at' => $sd ? "$sd $st" : ($old['start_at'] ?? null), 'end_at' => $end,
-        'location' => $str('location'), 'address' => $str('address'), 'meet_point' => $str('meet_point'), 'dresscode' => $str('dresscode'),
+        'location' => $loc['location'], 'address' => $loc['address'], 'location_url' => $loc['location_url'], 'meet_point' => $str('meet_point'), 'dresscode' => $str('dresscode'),
         'contact_name' => $str('contact_name'), 'contact_phone' => $str('contact_phone'), 'info' => $str('info'), 'notes' => $str('notes'),
     ];
 }
@@ -57,13 +73,15 @@ function save_upload_image(string $field, string $prefix): ?string {
 function invite_text(array $ev, array $shifts): string {
     $l = ['🐧 ' . cfg('app_name') . ' sucht Verstärkung!', '', '*' . $ev['title'] . '*', '📅 ' . ev_when($ev)];
     if ($ev['location']) { $l[] = '📍 ' . $ev['location'] . ($ev['address'] ? ', ' . $ev['address'] : ''); }
+    if (!empty($ev['location_url'])) { $l[] = '🔗 ' . $ev['location_url']; }
     if ($ev['meet_point']) { $l[] = 'Treffpunkt: ' . $ev['meet_point']; }
     if ($ev['dresscode']) { $l[] = 'Dresscode / Mitbringen: ' . $ev['dresscode']; }
     if (trim((string) $ev['info']) !== '') { $l[] = ''; $l[] = trim((string) $ev['info']); }
     $open = array_filter($shifts, fn($s) => $s['released']);
     if ($open) {
         $l[] = ''; $l[] = 'Schichten:';
-        foreach ($open as $s) { $free = max(0, $s['needed'] - $s['approved']); $l[] = '• ' . $s['position'] . ' ' . ftime($s['start_at']) . '–' . ftime($s['end_at']) . ' Uhr: ' . ($free ? "noch $free frei" : 'voll'); }
+        $multi = is_multiday($ev);
+        foreach ($open as $s) { $free = max(0, $s['needed'] - $s['approved']); $l[] = '• ' . ($multi ? day_label(substr($s['start_at'], 0, 10), false) . ' ' : '') . $s['position'] . ' ' . ftime($s['start_at']) . '–' . ftime($s['end_at']) . ' Uhr: ' . ($free ? "noch $free frei" : 'voll'); }
     }
     $l[] = ''; $l[] = 'Jetzt melden: ' . event_link((int) $ev['id']);
     if ($ev['contact_name'] || $ev['contact_phone']) { $l[] = 'Fragen? ' . trim($ev['contact_name'] . ' ' . $ev['contact_phone']); }
@@ -248,11 +266,21 @@ case 'event':
             $sid = (int) ($_POST['shift_id'] ?? 0);
             $day = parse_date_lu((string) $_POST['day']); $t1 = parse_time_lu((string) $_POST['start']); $t2 = parse_time_lu((string) $_POST['end']);
             if (!$day || !$t1 || !$t2) { flash('Bitte Datum als TT.MM.JJJJ und Uhrzeit als HH:MM (24 Std.) eingeben.', 'err'); redirect('event', ['id' => $id] + ($sid ? ['edit' => $sid] : [])); }
+            $days = event_days($ev);
+            if ($days && !in_array($day, $days, true)) { flash('Hinweis: Der ' . lu_date($day) . ' liegt nicht im Zeitraum des Events.', 'warn'); }
             $start = "$day $t1"; $end = "$day $t2";
             if (strtotime($end) <= strtotime($start)) { $end = date('Y-m-d H:i', strtotime($end . ' +1 day')); }
             $row = ['position' => trim((string) $_POST['position']) ?: 'Allgemein', 'start_at' => date('Y-m-d H:i', strtotime($start)), 'end_at' => date('Y-m-d H:i', strtotime($end)),
                 'needed' => max(1, min(500, (int) $_POST['needed'])), 'released' => !empty($_POST['released']) ? 1 : 0, 'notes' => trim((string) ($_POST['notes'] ?? ''))];
             if ($sid) { db_exec('UPDATE shifts SET position=?, start_at=?, end_at=?, needed=?, released=?, notes=? WHERE id = ? AND event_id = ?', [...array_values($row), $sid, $id]); flash('Schicht gespeichert.'); }
+            elseif (!empty($_POST['all_days']) && count($days) > 1) {
+                $len = strtotime($row['end_at']) - strtotime($row['start_at']);
+                foreach ($days as $d) {
+                    $s0 = $d . ' ' . substr($row['start_at'], 11, 5);
+                    db_insert('shifts', ['start_at' => $s0, 'end_at' => date('Y-m-d H:i', strtotime($s0) + $len)] + $row + ['event_id' => $id, 'created_at' => now()]);
+                }
+                flash('Schicht an allen ' . count($days) . ' Tagen angelegt.');
+            }
             else { db_insert('shifts', $row + ['event_id' => $id, 'created_at' => now()]); flash('Schicht angelegt.'); }
             if ($row['released'] && !empty($_POST['notify'])) { notify_shifts_released($id); }
         } elseif ($a === 'shift_release') {
@@ -520,6 +548,20 @@ case 'settings':
             }
             if (!empty($_POST['logo_reset'])) { @unlink(DATA_DIR . '/logo.jpg'); }
             flash('Flyer-Einstellungen gespeichert.');
+        } elseif ($a === 'loc_save') {
+            $lid = (int) ($_POST['loc_id'] ?? 0);
+            $url = $str('url'); if ($url !== '' && !preg_match('#^https?://#i', $url)) { $url = 'https://' . $url; }
+            $row = ['name' => mb_substr($str('name'), 0, 190), 'address' => mb_substr($str('address'), 0, 255), 'url' => mb_substr($url, 0, 500)];
+            if ($row['name'] === '') { flash('Bitte einen Namen für den Ort eingeben.', 'err'); }
+            elseif ($lid) { db_update('locations', $lid, $row); flash('Ort gespeichert.'); }
+            else { $lid = db_insert('locations', $row + ['is_default' => db_val('SELECT COUNT(*) FROM locations') ? 0 : 1, 'created_at' => now()]); flash('Ort hinzugefügt.'); }
+            if ($lid && !empty($_POST['is_default'])) { db_exec('UPDATE locations SET is_default = CASE WHEN id = ? THEN 1 ELSE 0 END', [$lid]); }
+        } elseif ($a === 'loc_default') {
+            db_exec('UPDATE locations SET is_default = CASE WHEN id = ? THEN 1 ELSE 0 END', [(int) $_POST['loc_id']]); flash('Standard-Ort geändert.');
+        } elseif ($a === 'loc_delete') {
+            db_exec('DELETE FROM locations WHERE id = ?', [(int) $_POST['loc_id']]);
+            if (!db_val('SELECT COUNT(*) FROM locations WHERE is_default = 1')) { db_exec('UPDATE locations SET is_default = 1 WHERE id = (SELECT MIN(id) FROM locations)'); }
+            flash('Ort gelöscht. Bestehende Events behalten ihre Adresse.');
         } elseif ($a === 'update_save') {
             cfg_set('update_repo', trim(preg_replace('#^https?://github\.com/|\.git$#', '', $str('update_repo')), '/'));
             if ($str('update_token') !== '') { cfg_set('update_token', secret_seal($str('update_token'))); }
@@ -542,7 +584,8 @@ case 'settings':
         }
         redirect('settings', ['tab' => $tab]);
     }
-    view('settings', ['tab' => $tab], 'Einstellungen', 'Portal, E-Mail über Microsoft 365, Flyer und Updates');
+    $locations = db_all('SELECT * FROM locations ORDER BY is_default DESC, name');
+    view('settings', ['tab' => $tab, 'locations' => $locations], 'Einstellungen', 'Portal, Orte, E-Mail über Microsoft 365, Flyer und Updates');
 
 /* ================= Ersteinrichtung ================= */
 case 'setup':

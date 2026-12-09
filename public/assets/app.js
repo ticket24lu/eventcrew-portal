@@ -99,3 +99,15 @@ if ('serviceWorker' in navigator) {
   document.querySelectorAll('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', function () { show(false); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); if (um) um.open = false; } });
 })();
+
+// ---------- Ort-Auswahl im Event-Formular ----------
+document.querySelectorAll('[data-locsel]').forEach(function (sel) {
+  var form = sel.closest('form'), box = form.querySelector('[data-locnew]'), info = form.querySelector('[data-locaddr]');
+  function upd() {
+    var isNew = sel.value === 'new', opt = sel.options[sel.selectedIndex];
+    box.hidden = !isNew;
+    box.querySelectorAll('input').forEach(function (i) { i.disabled = !isNew; });
+    info.textContent = isNew ? '' : (opt.getAttribute('data-addr') || '');
+  }
+  sel.addEventListener('change', upd); upd();
+});

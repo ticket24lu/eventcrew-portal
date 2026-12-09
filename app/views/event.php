@@ -1,8 +1,11 @@
 <?php
-$defDay = $edit ? substr($edit['start_at'], 0, 10) : substr((string) ($ev['start_at'] ?: date('Y-m-d')), 0, 10);
+$defDay = $edit ? substr($edit['start_at'], 0, 10) : (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['day'] ?? '')) ? $_GET['day'] : substr((string) ($ev['start_at'] ?: date('Y-m-d')), 0, 10));
 $totalNeeded = array_sum(array_column($shifts, 'needed')); $totalFilled = array_sum(array_column($shifts, 'approved'));
 $unreleased = count(array_filter($shifts, fn($s) => !$s['released']));
 $fl = (array) cfg('flyer', []);
+$evDays = event_days($ev); $multi = count($evDays) > 1;
+$byDay = []; foreach ($shifts as $s) { $byDay[substr($s['start_at'], 0, 10)][] = $s; }
+if ($multi) { foreach ($evDays as $d) { $byDay[$d] ??= []; } ksort($byDay); }
 ?>
 <div class="grid ev-grid" style="align-items:start">
 <div>
@@ -17,10 +20,15 @@ $fl = (array) cfg('flyer', []);
 
     <?php if (!$shifts): ?><div class="empty"><b>Noch keine Schichten</b>Lege rechts fest, wie viele Leute du wann und wofür brauchst.</div><?php endif; ?>
 
-    <?php foreach ($shifts as $s): $list = $people[$s['id']] ?? []; $free = $s['needed'] - $s['approved']; ?>
+    <?php foreach ($byDay as $day => $dayShifts): ?>
+    <?php if ($multi): $dn = array_sum(array_column($dayShifts, 'needed')); $df = array_sum(array_column($dayShifts, 'approved')); ?>
+      <div class="dayh"><b><?= e(day_label($day)) ?></b><span class="b <?= $dn && $df >= $dn ? 'ok' : '' ?>"><?= $dayShifts ? $df . '/' . $dn . ' bestätigt' : 'noch keine Schichten' ?></span>
+        <a class="btn ghost sm" href="<?= e(url('event', ['id' => $ev['id'], 'day' => $day])) ?>#form">+ Schicht an diesem Tag</a></div>
+    <?php endif; ?>
+    <?php foreach ($dayShifts as $s): $list = $people[$s['id']] ?? []; $free = $s['needed'] - $s['approved']; ?>
       <div class="shift" id="s<?= (int) $s['id'] ?>">
         <div class="shift-h">
-          <span class="time"><?= date('d.m.', strtotime($s['start_at'])) ?> · <?= ftime($s['start_at']) ?>–<?= ftime($s['end_at']) ?></span>
+          <span class="time"><?= $multi ? '' : date('d.m.', strtotime($s['start_at'])) . ' · ' ?><?= ftime($s['start_at']) ?>–<?= ftime($s['end_at']) ?></span>
           <div style="flex:1;min-width:150px">
             <b><?= e($s['position']) ?></b><br>
             <?= $s['released'] ? '<span class="b ok">Freigegeben</span>' : '<span class="b">Entwurf – fürs Team unsichtbar</span>' ?>
@@ -61,6 +69,7 @@ $fl = (array) cfg('flyer', []);
           </form>
         </div>
       </div>
+    <?php endforeach; ?>
     <?php endforeach; ?>
   </div>
 
@@ -106,7 +115,15 @@ $fl = (array) cfg('flyer', []);
       <?= csrf_field() ?><input type="hidden" name="a" value="shift_save"><input type="hidden" name="shift_id" value="<?= (int) ($edit['id'] ?? 0) ?>">
       <div class="f"><label>Bereich / Aufgabe</label><input type="text" name="position" list="positions" required placeholder="z. B. Bar, Kasse, Einlass, Aufbau" value="<?= e($edit['position'] ?? '') ?>">
         <datalist id="positions"><?php foreach (array_unique(array_merge($positions, ['Bar', 'Kasse', 'Einlass', 'Garderobe', 'Security', 'Aufbau', 'Abbau', 'Küche', 'Runner'])) as $pos): ?><option value="<?= e($pos) ?>"><?php endforeach; ?></datalist></div>
+      <?php if ($multi): ?>
+      <div class="f"><label>Tag</label><select name="day" required>
+        <?php foreach ($evDays as $d): ?><option value="<?= e($d) ?>" <?= $d === $defDay ? 'selected' : '' ?>><?= e(day_label($d)) ?></option><?php endforeach; ?>
+        <?php if (!in_array($defDay, $evDays, true)): ?><option value="<?= e($defDay) ?>" selected><?= e(day_label($defDay)) ?> (außerhalb)</option><?php endif; ?>
+      </select></div>
+      <?php else: ?>
       <div class="f"><label>Datum</label><input type="text" name="day" data-mask="date" inputmode="numeric" placeholder="TT.MM.JJJJ" required value="<?= e(lu_date($defDay)) ?>"></div>
+      <?php endif; ?>
+      <?php if (!$edit && $multi): ?><label class="check" style="margin:-4px 0 14px"><input type="checkbox" name="all_days" value="1"> Gleiche Schicht an allen <?= count($evDays) ?> Tagen anlegen</label><?php endif; ?>
       <div class="fr">
         <div class="f"><label>Von</label><input type="text" name="start" data-mask="time" inputmode="numeric" placeholder="HH:MM" required value="<?= e($edit ? ftime($edit['start_at']) : ($ev['start_at'] && ftime($ev['start_at']) !== '00:00' ? date('H:i', strtotime($ev['start_at']) - 3600) : '18:00')) ?>"></div>
         <div class="f"><label>Bis</label><input type="text" name="end" data-mask="time" inputmode="numeric" placeholder="HH:MM" required value="<?= e($edit ? ftime($edit['end_at']) : ($ev['end_at'] ? ftime($ev['end_at']) : '02:00')) ?>"></div>
