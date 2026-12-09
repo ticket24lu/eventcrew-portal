@@ -1,0 +1,41 @@
+# Erstellt automatisch ein Release, sobald auf "main" eine neue Version in app/version.php steht.
+# Release-Notizen: Datei CHANGELOG.md, Abschnitt "## X.Y.Z".
+# Das Portal holt sich das Release dann selbst (Einstellungen > Updates).
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version lesen
+        id: v
+        run: |
+          V=$(php -r 'echo require "app/version.php";')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "exists=1" >> "$GITHUB_OUTPUT"; else echo "exists=0" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: PHP pruefen
+        if: steps.v.outputs.exists == '0'
+        run: for f in $(find . -name '*.php' -not -path './.git/*'); do php -l "$f" >/dev/null || exit 1; done
+      - name: Paket bauen
+        if: steps.v.outputs.exists == '0'
+        run: |
+          mkdir -p out/eventcrew
+          rsync -a --exclude .git --exclude .github --exclude out --exclude 'data/*' --exclude app/config.php --exclude CLAUDE.md ./ out/eventcrew/
+          mkdir -p out/eventcrew/data && cp data/.htaccess out/eventcrew/data/
+          cd out && zip -qr eventcrew-portal.zip eventcrew
+      - name: Release veroeffentlichen
+        if: steps.v.outputs.exists == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          NOTES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md 2>/dev/null)
+          gh release create "v$V" out/eventcrew-portal.zip --target "$GITHUB_SHA" --title "Version $V" --notes "${NOTES:-Update auf Version $V}"
