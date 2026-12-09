@@ -6,9 +6,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Lexend:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css?v=<?= e(app_version()) ?>"><?php require APP_DIR . '/views/pwa_head.php'; ?>
 </head><body>
-<div class="login">
+<div class="login <?= e($authClass ?? '') ?>">
   <div class="art">
-    <img class="art-logo" src="assets/logo-full.jpg" alt="EventCrew-Family">
+    <img class="art-logo" src="<?= e($artImg ?? 'assets/logo-full.jpg') ?>" alt="EventCrew-Family">
     <div>
       <h1><?= $artTitle ?? t('Das Team hinter<br><span class="hl">jedem Event.</span>') ?></h1>
       <p><?= e($artText ?? t('Events mit allen Infos ansehen und dich für Schichten melden – alles an einem Ort.')) ?></p>

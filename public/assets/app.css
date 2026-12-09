@@ -272,3 +272,13 @@ textarea{min-height:80px;resize:vertical}
 
 @media(max-width:760px){.langdd.hdr{margin-left:auto}.langdd.hdr>summary{padding:6px 8px}.langdd.hdr .code{display:none}}
 @media(max-width:1000px){.top .logo .brand-t{font-size:21px}}
+/* Seite "Mach mat" (Event-Link / QR-Code) */
+.joinev{display:grid;gap:4px;padding:12px 14px;border-radius:var(--r);background:var(--navy);color:#fff;margin-bottom:14px}
+.joinev b{font-family:var(--fh);font-size:17px;color:var(--orange)}.joinev small{color:#C9C9D1}.joinev .b{justify-self:start;margin-top:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:var(--r);padding:4px;margin-bottom:14px}
+.seg a{text-align:center;padding:9px 8px;border-radius:6px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+.seg a.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
+@media(max-width:860px){
+  .login .art{gap:12px;padding-bottom:22px}.login .art-logo{width:110px;border-radius:12px}.login .art-foot{display:none}
+  .login.joinpage .art{display:none}.login.joinpage .box{padding:16px 12px 30px;align-items:start}
+}

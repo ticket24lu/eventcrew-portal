@@ -177,6 +177,8 @@ $saved = t('•••••••• gespeichert – leer lassen zum Behalten');
       <div class="f"><label><?= e(t('Name des Portals')) ?></label><input type="text" name="app_name" value="<?= e(cfg('app_name')) ?>"></div>
       <div class="f"><label><?= e(t('Standard-Sprache')) ?></label><select name="default_lang"><?php foreach (LANGS as $k => $n): ?><option value="<?= e($k) ?>" <?= default_lang() === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?></select>
         <small class="muted"><?= e(t('Für die Anmeldeseite und für alle, die keine eigene Sprache gewählt haben.')) ?></small></div>
+      <div class="f"><label class="check"><input type="checkbox" name="self_register" value="1" <?= self_register_on() ? 'checked' : '' ?>> <?= e(t('Selbst-Registrierung über QR-Code / Event-Link erlauben')) ?></label>
+        <small class="muted"><?= e(t('Wer den QR-Code vom Flyer oder den Event-Link hat, kann sich ohne Einladung ein Crew-Konto erstellen. Ohne diesen Link bleibt der Zugang nur per Einladung.')) ?></small></div>
       <div class="f"><label><?= e(t('Adresse des Portals')) ?></label><input type="url" name="base_url" value="<?= e(cfg('base_url', '') ?: base_url()) ?>">
         <small class="muted"><?= e(t('Wird für Links in E-Mails und für den QR-Code auf dem Flyer gebraucht, z. B. https://team.eventcrew-family.lu')) ?></small></div>
       <button class="btn"><?= e(t('Speichern')) ?></button>

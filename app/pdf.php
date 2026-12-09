@@ -139,7 +139,17 @@ function ev_when(array $ev): string {
 }
 
 /** Link, ueber den sich Leute fuer dieses Event melden (fuer QR-Code und Einladungstext) */
-function event_link(int $id): string { return abs_url('info', ['id' => $id]); }
+function event_link(int $id): string {
+    $k = event_join_key($id);
+    return abs_url('info', ['id' => $id] + ($k !== '' && self_register_on() ? ['k' => $k] : []));
+}
+/** Schluessel im QR-Code/Link eines Events (wird bei Bedarf angelegt) */
+function event_join_key(int $id, bool $renew = false): string {
+    $k = (string) db_val('SELECT join_key FROM events WHERE id = ?', [$id]);
+    if ($k === '' || $renew) { $k = bin2hex(random_bytes(8)); db_exec('UPDATE events SET join_key = ? WHERE id = ?', [$k, $id]); }
+    return $k;
+}
+function self_register_on(): bool { return (bool) cfg('self_register', true); }
 
 /** Flyer A4: Logo/Bild, alle Infos, Schichten mit freien Plaetzen, QR-Code zur Anmeldung */
 function flyer_pdf(int $eventId): string {

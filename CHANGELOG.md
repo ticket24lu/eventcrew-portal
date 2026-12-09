@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.3.0
+- Einfache Anmeldung über QR-Code und Event-Link: Wer noch kein Konto hat, erstellt es direkt dort (Name, E-Mail, Handy, Passwort) und landet gleich bei den Schichten des Events
+- Wer schon ein Konto hat, meldet sich auf derselben Seite an
+- QR-Code auf dem Flyer, Link und Text zum Teilen enthalten einen geheimen Schlüssel pro Event; „Neuer Link“ macht alte Links und Flyer ungültig
+- Event-Manager bekommen eine Mail, wenn sich jemand neu registriert; im Team sind diese Konten mit „QR“ markiert
+- Ein- und ausschaltbar unter Einstellungen > Allgemein (Standard: an). Ohne Event-Link bleibt der Zugang nur per Einladung
+- Schutz gegen Missbrauch: Zustimmung zur Datennutzung, Begrenzung pro Internetanschluss (auch bei vielen Leuten im selben WLAN)
+- Anmeldeseiten auf dem Handy kompakter, Formular steht oben
+
 ## 1.2.1
 - Sprachauswahl als Dropdown mit Flaggen (Lëtzebuergesch, Deutsch, Français) – oben, auf der Anmeldeseite und unten auf jeder Seite
 - Menüleiste aufgeräumt: kein Überlappen mehr; bei mittlerer Bildschirmbreite nur Symbole, der aktive Bereich behält seinen Namen

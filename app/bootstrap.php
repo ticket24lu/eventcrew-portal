@@ -13,7 +13,7 @@ $GLOBALS['CFG'] = array_replace([
 ], is_file($cfgFile) ? (array) require $cfgFile : []);
 
 /** Im Portal einstellbare Werte (Tabelle settings, Schluessel "cfg.*") haben Vorrang vor config.php. */
-const CFG_EDITABLE = ['app_name', 'base_url', 'cron_key', 'graph', 'update_repo', 'update_token', 'update_auto', 'flyer', 'default_lang'];
+const CFG_EDITABLE = ['app_name', 'base_url', 'cron_key', 'graph', 'update_repo', 'update_token', 'update_auto', 'flyer', 'default_lang', 'self_register'];
 function cfg(string $k, $default = null) {
     static $ov = null;
     if (in_array($k, CFG_EDITABLE, true)) {

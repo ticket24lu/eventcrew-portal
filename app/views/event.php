@@ -100,8 +100,10 @@ if ($multi) { foreach ($evDays as $d) { $byDay[$d] ??= []; } ksort($byDay); }
   <div class="card">
     <h3><?= e(t('Leute einladen')) ?></h3>
     <div class="qrbox"><?= qr_svg(event_link((int) $ev['id']), 140) ?>
-      <div><small class="muted"><?= e(t('QR-Code und Link führen zu dieser Event-Seite. Wer noch nicht angemeldet ist, landet beim Login.')) ?></small><br>
-        <a class="btn ghost sm" href="<?= e(url('qr', ['id' => $ev['id'], 'dl' => 1])) ?>" style="margin-top:6px"><?= e(t('QR als Bild')) ?></a></div></div>
+      <div><small class="muted"><?= e(t('QR-Code und Link führen zu dieser Event-Seite.')) ?></small><br>
+        <div class="row" style="margin-top:6px"><a class="btn ghost sm" href="<?= e(url('qr', ['id' => $ev['id'], 'dl' => 1])) ?>"><?= e(t('QR als Bild')) ?></a>
+          <form method="post" class="inline"><?= csrf_field() ?><button class="btn ghost sm" name="a" value="new_key" data-confirm="<?= e(t('Neuen Link erzeugen? Der alte Link und alte Flyer funktionieren dann nicht mehr.')) ?>"><?= e(t('Neuer Link')) ?></button></form></div></div></div>
+    <?php if (self_register_on()): ?><p class="flash ok" style="font-size:13.5px;margin:12px 0 0"><?= e(t('Wer über diesen QR-Code oder Link kommt und noch kein Konto hat, kann sich direkt selbst registrieren und eine Schicht wählen.')) ?></p><?php endif; ?>
     <div class="f" style="margin-top:12px"><label><?= e(t('Text zum Teilen (WhatsApp, Facebook …)')) ?></label><textarea id="shareText" rows="9" readonly><?= e($share) ?></textarea></div>
     <div class="row"><button class="btn dark sm" type="button" data-copy="#shareText" data-done="<?= e(t('Kopiert ✓')) ?>"><?= e(t('Text kopieren')) ?></button>
       <a class="btn ghost sm" href="https://wa.me/?text=<?= e(rawurlencode($share)) ?>" target="_blank" rel="noopener"><?= e(t('In WhatsApp öffnen')) ?></a></div>

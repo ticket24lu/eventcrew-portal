@@ -15,7 +15,7 @@ Abgeleitet vom Ticket24 Team-Portal, aber **ohne** WordPress-Anbindung, ohne Abr
 
 | Bereich | Event-Manager | Crew |
 |---|---|---|
-| **Login** | E-Mail + Passwort | E-Mail + Passwort, Zugang nur per Einladung |
+| **Login** | E-Mail + Passwort | E-Mail + Passwort. Zugang per Einladung – oder selbst registrieren über QR-Code/Link eines Events |
 | **Team** | Leute per E-Mail einladen, Einladung erneut senden, Passwort-Link senden, Rolle, sperren, löschen | Eigene Daten und Passwort unter „Mein Konto“ |
 | **Events** | Anlegen für einen oder mehrere Tage, Ort aus gespeicherter Liste (Standard: Patinoire Kockelscheuer) oder neu, Treffpunkt, Dresscode, Kontakt, Infotext, Bild; verstecken; löschen | Event-Seite mit allen Infos, Karte und Schichten |
 | **Schichten** | Pro Tag (oder an allen Tagen auf einmal): Bereich, Von–Bis, Anzahl Personen, Hinweis; freigeben oder als Entwurf halten; Leute direkt einteilen | „Ich bin dabei“ mit Nachricht; abmelden (bestätigte Einsätze bis 48 Std. vorher) |

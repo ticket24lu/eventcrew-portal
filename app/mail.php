@@ -195,3 +195,22 @@ function notify_news(int $newsId): int {
     if ($sent) { db_update('news', $newsId, ['mailed_at' => now()]); }
     return $sent;
 }
+
+/** Info an Event-Manager: jemand hat sich ueber den Event-Link selbst ein Konto erstellt */
+function notify_self_registered(int $userId, int $eventId): void {
+    $u = db_one('SELECT * FROM users WHERE id = ?', [$userId]);
+    $ev = db_one('SELECT title FROM events WHERE id = ?', [$eventId]);
+    if (!$u) { return; }
+    $groups = [];
+    foreach (db_all("SELECT email, lang FROM users WHERE role IN ('admin','superadmin') AND active = 1 AND password_hash IS NOT NULL") as $m) { $groups[lang_of($m)][] = $m['email']; }
+    foreach ($groups as $l => $to) {
+        with_lang($l, function () use ($u, $ev, $to) {
+            $html = mail_html(t('Neu in der Crew: %s', $u['name']),
+                '<p>' . t('%1$s hat sich über den Link von <b>%2$s</b> selbst ein Konto erstellt.', e($u['name']), e($ev['title'] ?? '')) . '</p>'
+                . '<p>' . e($u['email']) . ($u['phone'] ? ' · ' . e($u['phone']) : '') . '</p>'
+                . '<p>' . t('Passt etwas nicht, kannst du den Zugang im Team sperren.') . '</p>',
+                t('Im Team ansehen'), abs_url('staff_edit', ['id' => $u['id']]));
+            send_mail($to, t('Neu in der Crew: %s', $u['name']), $html);
+        });
+    }
+}

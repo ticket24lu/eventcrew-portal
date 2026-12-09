@@ -10,6 +10,7 @@
           <td><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:30px;height:30px;font-size:12px"><?= initials($s['name']) ?></span><b><?= e($s['name']) ?></b></div></td>
           <td class="hide-m"><small><?= e($s['email']) ?><br><?= e($s['phone']) ?><?= $s['lang'] ? ' · ' . e(LANG_SHORT[$s['lang']] ?? '') : '' ?></small></td>
           <td><?= $s['role'] !== 'staff' ? '<span class="b navy">' . e(role_label($s['role'])) . '</span> ' : '' ?>
+            <?= str_starts_with((string) $s['source'], 'event:') ? '<span class="b" title="' . e(t('Über QR-Code / Event-Link registriert')) . '">QR</span> ' : '' ?>
             <?= !$s['active'] ? '<span class="b err">' . e(t('gesperrt')) . '</span>' : (!$s['password_hash'] ? '<span class="b or">' . e(t('eingeladen')) . '</span>' : '<span class="b ok">' . e(t('aktiv')) . '</span>') ?></td>
           <td class="r"><?= (int) $s['upcoming'] ?></td>
           <td class="r hide-m"><?= (int) $s['total'] ?></td>

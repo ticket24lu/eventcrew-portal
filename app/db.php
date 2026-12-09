@@ -138,6 +138,11 @@ function db_migrate(PDO $pdo, string $driver): void {
                 updated_at VARCHAR(20) NOT NULL
             )$tail",
         ],
+        // 1.3.0: geheimer Schluessel pro Event fuer QR-Code/Link (Selbst-Registrierung) und Herkunft eines Kontos
+        5 => [
+            "ALTER TABLE events ADD COLUMN join_key VARCHAR(40) DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN source VARCHAR(20) DEFAULT 'invite'",
+        ],
     ];
     $last = max(array_keys($steps));
     if ($version >= $last) { return; }

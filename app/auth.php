@@ -38,10 +38,13 @@ function token_clear(int $userId): void { db_update('users', $userId, ['token_ha
 function login_blocked(string $email): bool {
     $since = time() - 900;
     db_exec('DELETE FROM login_attempts WHERE at < ?', [time() - 86400]);
-    return (int) db_val('SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND at > ?', [client_ip(), $since]) >= 8
+    return (int) db_val("SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND at > ? AND email <> 'register'", [client_ip(), $since]) >= 8
         || (int) db_val('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND at > ?', [strtolower($email), $since]) >= 5;
 }
 function login_failed(string $email): void { db_insert('login_attempts', ['ip' => client_ip(), 'email' => strtolower(mb_substr($email, 0, 190)), 'at' => time()]); }
+/* Selbst-Registrierung ueber Event-Link: max. 15 neue Konten pro IP in 15 Minuten (z. B. viele Leute im selben WLAN) */
+function register_blocked(): bool { return (int) db_val("SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND email = 'register' AND at > ?", [client_ip(), time() - 900]) >= 15; }
+function register_count(): void { db_insert('login_attempts', ['ip' => client_ip(), 'email' => 'register', 'at' => time()]); }
 function login_ok(string $email): void { db_exec('DELETE FROM login_attempts WHERE email = ?', [strtolower($email)]); }
 
 function login_as(array $u): void {

@@ -201,6 +201,52 @@ case 'password':   // Passwort festlegen (Einladung) oder neu setzen (vergessen)
     }
     bare('password', compact('u', 'error', 'tok'));
 
+/* ================= Ueber Event-Link: anmelden oder Konto erstellen ================= */
+case 'join':
+    $id = (int) ($_GET['id'] ?? 0); $k = (string) ($_GET['k'] ?? '');
+    $ev = db_one("SELECT * FROM events WHERE id = ? AND status = 'active'", [$id]);
+    $valid = $ev && self_register_on() && $ev['join_key'] !== '' && hash_equals((string) $ev['join_key'], $k);
+    if (me()) { redirect('info', ['id' => $id]); }
+    if (!$valid) { flash(t('Dieser Link ist nicht (mehr) gültig. Bitte melde dich an oder frag den Event-Manager nach einem neuen Link.'), 'warn'); redirect('login'); }
+    $_SESSION['after_login'] = url('info', ['id' => $id]);
+    $error = ''; $tab = 'new';
+    if ($post && ($_POST['a'] ?? '') === 'register') {
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $pw = (string) ($_POST['password'] ?? '');
+        if (register_blocked()) { $error = t('Zu viele Versuche. Bitte in 15 Minuten erneut versuchen.'); }
+        elseif (mb_strlen($name) < 3 || !filter_var($email, FILTER_VALIDATE_EMAIL)) { $error = t('Bitte Vor- und Nachname und eine gültige E-Mail eingeben.'); }
+        elseif ($err = pw_problem($pw, (string) ($_POST['password2'] ?? ''))) { $error = $err; }
+        elseif (empty($_POST['consent'])) { $error = t('Bitte bestätige, dass deine Daten für die Team-Planung genutzt werden dürfen.'); }
+        elseif (db_one('SELECT id FROM users WHERE LOWER(email) = ?', [$email])) { $error = t('Zu dieser E-Mail gibt es schon ein Konto. Bitte melde dich an – oder nutze „Passwort vergessen?“.'); $tab = 'login'; }
+        else {
+            register_count();
+            $l = (string) ($_POST['lang'] ?? '');
+            $uid = db_insert('users', ['email' => $email, 'name' => mb_substr($name, 0, 190), 'phone' => mb_substr(trim((string) ($_POST['phone'] ?? '')), 0, 60),
+                'role' => 'staff', 'active' => 1, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'notes' => '', 'created_at' => now(),
+                'lang' => isset(LANGS[$l]) ? $l : lang(), 'source' => 'event:' . $id]);
+            login_as(db_one('SELECT * FROM users WHERE id = ?', [$uid]));
+            unset($_SESSION['after_login']);
+            notify_self_registered($uid, $id);
+            flash(t('Willkommen in der Crew! Such dir jetzt deine Schicht aus.'));
+            redirect('info', ['id' => $id]);
+        }
+    } elseif ($post && ($_POST['a'] ?? '') === 'login') {
+        $tab = 'login';
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        if (login_blocked($email)) { $error = t('Zu viele Versuche. Bitte in 15 Minuten erneut versuchen.'); }
+        else {
+            $u = db_one('SELECT * FROM users WHERE LOWER(email) = ?', [$email]);
+            if ($u && (int) $u['active'] && $u['password_hash'] && password_verify((string) ($_POST['password'] ?? ''), $u['password_hash'])) {
+                login_ok($email); login_as($u); unset($_SESSION['after_login']); redirect('info', ['id' => $id]);
+            }
+            login_failed($email);
+            $error = t('E-Mail oder Passwort stimmt nicht.');
+        }
+    }
+    $shiftsOpen = shifts_with_counts('s.event_id = ? AND s.released = 1 AND s.start_at >= ?', [$id, date('Y-m-d H:i')]);
+    bare('join', compact('ev', 'k', 'error', 'tab', 'shiftsOpen'));
+
 case 'lang':   // Sprache umschalten (LB / DE / FR)
     $l = (string) ($_GET['l'] ?? '');
     if (isset(LANGS[$l])) {
@@ -310,6 +356,8 @@ case 'event':
             setting_set('notify_ev_' . $id, '0');
             notify_shifts_released($id);
             mail_enabled() ? flash(t('Info an alle aus dem Team gesendet (in BCC).')) : flash(t('E-Mail ist noch nicht eingerichtet (Einstellungen → E-Mail).'), 'warn');
+        } elseif ($a === 'new_key') {
+            event_join_key($id, true); flash(t('Neuer Link und QR-Code erzeugt. Der alte Link funktioniert nicht mehr – Flyer neu ausdrucken.'), 'warn');
         } elseif ($a === 'shift_delete') {
             $sid = (int) $_POST['shift_id'];
             db_exec('DELETE FROM assignments WHERE shift_id = ?', [$sid]); db_exec('DELETE FROM shifts WHERE id = ? AND event_id = ?', [$sid, $id]); flash(t('Schicht gelöscht.'));
@@ -393,7 +441,13 @@ case 'img':   // Event-Bilder (nur angemeldet)
 /* ================= Event-Infos + Anmeldung (Team) ================= */
 case 'info':
     $u = me();
-    if (!$u) { $_SESSION['after_login'] = url('info', ['id' => (int) ($_GET['id'] ?? 0)]); flash(t('Bitte melde dich an, um alle Infos zu sehen und dich einzutragen.'), 'warn'); redirect('login'); }
+    if (!$u) {
+        $k = (string) ($_GET['k'] ?? '');
+        $_SESSION['after_login'] = url('info', ['id' => (int) ($_GET['id'] ?? 0)]);
+        // Ueber QR-Code/Link des Events: Seite zum Anmelden oder Konto erstellen
+        if ($k !== '' && self_register_on()) { redirect('join', ['id' => (int) ($_GET['id'] ?? 0), 'k' => $k]); }
+        flash(t('Bitte melde dich an, um alle Infos zu sehen und dich einzutragen.'), 'warn'); redirect('login');
+    }
     $id = (int) ($_GET['id'] ?? 0);
     $ev = db_one("SELECT * FROM events WHERE id = ?" . (role_is_manager($u['role']) ? '' : " AND status = 'active'"), [$id]);
     if (!$ev) { flash(t('Dieses Event gibt es nicht (mehr).'), 'err'); redirect('dashboard'); }
@@ -579,6 +633,7 @@ case 'settings':
             cfg_set('app_name', $str('app_name') ?: 'EventCrew-Family Team');
             cfg_set('base_url', rtrim($str('base_url'), '/'));
             if (isset(LANGS[$str('default_lang')])) { cfg_set('default_lang', $str('default_lang')); }
+            cfg_set('self_register', !empty($_POST['self_register']));
             flash(t('Gespeichert.'));
         } elseif ($a === 'mail') {
             $old = (array) (cfg_raw('graph') ?? []);
