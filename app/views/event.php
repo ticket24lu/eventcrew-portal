@@ -94,6 +94,7 @@ if ($multi) { foreach ($evDays as $d) { $byDay[$d] ??= []; } ksort($byDay); }
         <a class="btn ghost sm" href="<?= e(url($kind, ['id' => $ev['id'], 'dl' => 1])) ?>" title="<?= e(t('Herunterladen')) ?>">⬇</a>
       </div>
     <?php endforeach; ?>
+    <details class="fl-prev"><summary><?= e(t('Flyer ansehen')) ?></summary><?php $fs = array_values(array_filter($shifts, fn($x) => $x['released'])); $withQr = true; $fk = ''; require APP_DIR . '/views/flyer_card.php'; ?></details>
     <p class="muted" style="font-size:13px;margin:10px 0 0"><?= e(t('Der Flyer zeigt nur freigegebene Schichten mit den aktuell freien Plätzen. Der Team-Plan listet bestätigte und angefragte Leute mit Handynummer.')) ?></p>
   </div>
 

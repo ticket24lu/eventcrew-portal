@@ -205,7 +205,7 @@ case 'password':   // Passwort festlegen (Einladung) oder neu setzen (vergessen)
 case 'join':
     $id = (int) ($_GET['id'] ?? 0); $k = (string) ($_GET['k'] ?? '');
     $ev = db_one("SELECT * FROM events WHERE id = ? AND status = 'active'", [$id]);
-    $valid = $ev && self_register_on() && $ev['join_key'] !== '' && hash_equals((string) $ev['join_key'], $k);
+    $valid = $ev && self_register_on() && event_key_ok($ev, $k);
     if (me()) { redirect('info', ['id' => $id]); }
     if (!$valid) { flash(t('Dieser Link ist nicht (mehr) gültig. Bitte melde dich an oder frag den Event-Manager nach einem neuen Link.'), 'warn'); redirect('login'); }
     $_SESSION['after_login'] = url('info', ['id' => $id]);
@@ -245,7 +245,8 @@ case 'join':
         }
     }
     $shiftsOpen = shifts_with_counts('s.event_id = ? AND s.released = 1 AND s.start_at >= ?', [$id, date('Y-m-d H:i')]);
-    bare('join', compact('ev', 'k', 'error', 'tab', 'shiftsOpen'));
+    $flyerShifts = shifts_with_counts('s.event_id = ? AND s.released = 1', [$id]);
+    bare('join', compact('ev', 'k', 'error', 'tab', 'shiftsOpen', 'flyerShifts'));
 
 case 'lang':   // Sprache umschalten (LB / DE / FR)
     $l = (string) ($_GET['l'] ?? '');
@@ -413,9 +414,10 @@ case 'event':
 
 case 'flyer':
 case 'plan':
-    require_admin();
     $id = (int) ($_GET['id'] ?? 0);
     $ev = db_one('SELECT * FROM events WHERE id = ?', [$id]);
+    // Team-Plan nur Event-Manager; Flyer auch Crew und alle mit gueltigem Event-Link
+    if ($p === 'plan' || !$ev || $ev['status'] !== 'active' || (!me() && !event_key_ok($ev, (string) ($_GET['k'] ?? '')))) { require_admin(); }
     if (!$ev) { redirect('events'); }
     $pl = isset(LANGS[(string) ($_GET['l'] ?? '')]) ? (string) $_GET['l'] : lang();
     [$bin, $name] = with_lang($pl, fn() => [
@@ -431,9 +433,12 @@ case 'qr':   // QR-Code als SVG (zum Herunterladen, z. B. fuer Social Media)
     if (!empty($_GET['dl'])) { header('Content-Disposition: attachment; filename="QR-Event-' . $id . '.svg"'); }
     echo qr_svg(event_link($id), 600); exit;
 
-case 'img':   // Event-Bilder (nur angemeldet)
-    require_login();
+case 'img':   // Event-Bilder: angemeldet oder mit gueltigem Event-Link
     $f = DATA_DIR . '/uploads/' . basename((string) ($_GET['f'] ?? ''));
+    if (!me()) {
+        $iev = db_one("SELECT * FROM events WHERE image = ? AND status = 'active'", [basename($f)]);
+        if (!$iev || !event_key_ok($iev, (string) ($_GET['k'] ?? ''))) { http_response_code(403); exit; }
+    }
     if (!preg_match('/^ev\d+-[\w-]+\.jpg$/', basename($f)) || !is_file($f)) { http_response_code(404); exit; }
     header('Content-Type: image/jpeg'); header('Cache-Control: private, max-age=86400');
     readfile($f); exit;

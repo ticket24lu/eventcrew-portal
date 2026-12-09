@@ -1,6 +1,7 @@
 <?php
 // Lëtzebuergesch – Schluessel = deutscher Text (siehe app/i18n.php)
 return [
+    'Flyer ansehen' => 'Flyer kucken',
     'Austragen' => 'Austroen',
     '%1$d von %2$d Personen eingeplant' => '%1$d vun %2$d Leit ageplangt',
     '%1$d von %2$d Plätzen frei' => '%1$d vun %2$d Plazen fräi',

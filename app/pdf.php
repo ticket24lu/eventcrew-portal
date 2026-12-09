@@ -149,6 +149,7 @@ function event_join_key(int $id, bool $renew = false): string {
     if ($k === '' || $renew) { $k = bin2hex(random_bytes(8)); db_exec('UPDATE events SET join_key = ? WHERE id = ?', [$k, $id]); }
     return $k;
 }
+function event_key_ok(array $ev, string $k): bool { return $k !== '' && (string) ($ev['join_key'] ?? '') !== '' && hash_equals((string) $ev['join_key'], $k); }
 function self_register_on(): bool { return (bool) cfg('self_register', true); }
 
 /** Flyer A4: Logo/Bild, alle Infos, Schichten mit freien Plaetzen, QR-Code zur Anmeldung */

@@ -5,6 +5,7 @@ $artTitle = e(t('Mach mit bei')) . '<br><span class="hl">' . e($ev['title']) . '
 $artText = ev_when($ev) . ($ev['location'] ? ' · ' . $ev['location'] : '');
 $free = 0; foreach ($shiftsOpen as $s) { $free += max(0, $s['needed'] - $s['approved']); }
 $authClass = 'joinpage';
+ob_start(); $fs = $flyerShifts; $withQr = false; $fk = $k; require APP_DIR . '/views/flyer_card.php'; $artHtml = ob_get_clean();
 $self = ['id' => $ev['id'], 'k' => $k];
 require APP_DIR . '/views/auth_top.php'; ?>
       <div class="joinev">
@@ -41,4 +42,5 @@ require APP_DIR . '/views/auth_top.php'; ?>
       </form>
       <p style="margin:16px 0 0;font-size:14px"><a href="<?= e(url('forgot')) ?>"><?= e(t('Passwort vergessen?')) ?></a></p>
       <?php endif; ?>
+      <details class="fl-mobile"><summary><?= e(t('Flyer ansehen')) ?></summary><?= $artHtml ?></details>
 <?php require APP_DIR . '/views/auth_bottom.php'; ?>

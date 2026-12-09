@@ -33,7 +33,5 @@ $maps = trim($ev['location'] . ($ev['address'] ? ', ' . $ev['address'] : ''), ',
       } ?>
     </div>
   </div>
-  <div class="card poster">
-    <img src="<?= $ev['image'] ? e(url('img', ['f' => $ev['image']])) : 'assets/logo-full.jpg' ?>" alt="<?= e($ev['title']) ?>">
-  </div>
+  <div><?php $fs = $shifts; $withQr = true; require APP_DIR . '/views/flyer_card.php'; ?></div>
 </div>

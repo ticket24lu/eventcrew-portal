@@ -7,13 +7,17 @@
 <link rel="stylesheet" href="assets/app.css?v=<?= e(app_version()) ?>"><?php require APP_DIR . '/views/pwa_head.php'; ?>
 </head><body>
 <div class="login <?= e($authClass ?? '') ?>">
-  <div class="art">
+  <div class="art <?= !empty($artHtml) ? 'art-flyer' : '' ?>">
+    <?php if (!empty($artHtml)): ?>
+      <?= $artHtml ?>
+    <?php else: ?>
     <img class="art-logo" src="<?= e($artImg ?? 'assets/logo-full.jpg') ?>" alt="EventCrew-Family">
     <div>
       <h1><?= $artTitle ?? t('Das Team hinter<br><span class="hl">jedem Event.</span>') ?></h1>
       <p><?= e($artText ?? t('Events mit allen Infos ansehen und dich für Schichten melden – alles an einem Ort.')) ?></p>
     </div>
     <small class="art-foot">© <?= date('Y') ?> EventCrew-Family · <?= e(t('Team-Portal')) ?></small>
+    <?php endif; ?>
   </div>
   <div class="box">
     <div class="card">

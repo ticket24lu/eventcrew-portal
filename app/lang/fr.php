@@ -1,6 +1,7 @@
 <?php
 // Français – Schluessel = deutscher Text (siehe app/i18n.php)
 return [
+    'Flyer ansehen' => 'Voir le flyer',
     'Austragen' => 'Me désinscrire',
     '%1$d von %2$d Personen eingeplant' => '%1$d personnes planifiées sur %2$d',
     '%1$d von %2$d Plätzen frei' => '%1$d places libres sur %2$d',

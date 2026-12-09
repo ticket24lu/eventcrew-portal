@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3.1
+- Flyer direkt auf den Event-Seiten: auf der Seite „Maach mat“ (QR-Code/Link) groß links neben dem Formular, auf dem Handy unter „Flyer kucken“
+- Event-Seite fürs Team zeigt den Flyer mit QR-Code statt nur des Bildes; Event-Manager sehen ihn auch in der Planung
+- Flyer-PDF in LB, DE oder FR für alle aus dem Team und für Gäste mit gültigem Event-Link herunterladbar (Team-Plan bleibt nur für Event-Manager)
+- Event-Bild auch für Gäste mit gültigem Event-Link sichtbar
+
 ## 1.3.0
 - Einfache Anmeldung über QR-Code und Event-Link: Wer noch kein Konto hat, erstellt es direkt dort (Name, E-Mail, Handy, Passwort) und landet gleich bei den Schichten des Events
 - Wer schon ein Konto hat, meldet sich auf derselben Seite an
