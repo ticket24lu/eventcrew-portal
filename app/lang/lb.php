@@ -1,6 +1,9 @@
 <?php
 // Lëtzebuergesch – Schluessel = deutscher Text (siehe app/i18n.php)
 return [
+    '%s wirklich löschen?' => '%s wierklech läschen?',
+    'Das Konto und alle Meldungen zu Schichten werden endgültig gelöscht. Das lässt sich nicht rückgängig machen. Besser: Zugang sperren.' => 'De Kont an all Umeldunge fir Schichte ginn definitiv geläscht. Dat kann een net réckgängeg maachen. Besser: Zougang spären.',
+    'Ja, endgültig löschen' => 'Jo, definitiv läschen',
     'Flyer ansehen' => 'Flyer kucken',
     'Austragen' => 'Austroen',
     '%1$d von %2$d Personen eingeplant' => '%1$d vun %2$d Leit ageplangt',

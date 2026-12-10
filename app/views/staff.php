@@ -2,19 +2,19 @@
   <div class="card">
     <div class="card-h"><h2><?= e(t('Team')) ?></h2><span class="b"><?= e(t('%d Personen', count($list))) ?></span></div>
     <?php if (!$list): ?><div class="empty"><b><?= e(t('Noch niemand im Team')) ?></b><?= e(t('Rechts jemanden einladen.')) ?></div><?php else: ?>
-    <div class="scroll"><table class="tbl">
+    <div class="scroll"><table class="tbl team">
       <thead><tr><th><?= e(t('Name')) ?></th><th class="hide-m"><?= e(t('Kontakt')) ?></th><th><?= e(t('Status')) ?></th><th class="r"><?= e(t('Kommend')) ?></th><th class="r hide-m"><?= e(t('Gesamt')) ?></th><th></th></tr></thead>
       <tbody>
       <?php foreach ($list as $s): ?>
         <tr style="<?= $s['active'] ? '' : 'opacity:.5' ?>">
-          <td><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:30px;height:30px;font-size:12px"><?= initials($s['name']) ?></span><b><?= e($s['name']) ?></b></div></td>
+          <td class="c-name"><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:30px;height:30px;font-size:12px"><?= initials($s['name']) ?></span><b><?= e($s['name']) ?></b></div></td>
           <td class="hide-m"><small><?= e($s['email']) ?><br><?= e($s['phone']) ?><?= $s['lang'] ? ' · ' . e(LANG_SHORT[$s['lang']] ?? '') : '' ?></small></td>
-          <td><?= $s['role'] !== 'staff' ? '<span class="b navy">' . e(role_label($s['role'])) . '</span> ' : '' ?>
+          <td class="c-status"><?= $s['role'] !== 'staff' ? '<span class="b navy">' . e(role_label($s['role'])) . '</span> ' : '' ?>
             <?= str_starts_with((string) $s['source'], 'event:') ? '<span class="b" title="' . e(t('Über QR-Code / Event-Link registriert')) . '">QR</span> ' : '' ?>
             <?= !$s['active'] ? '<span class="b err">' . e(t('gesperrt')) . '</span>' : (!$s['password_hash'] ? '<span class="b or">' . e(t('eingeladen')) . '</span>' : '<span class="b ok">' . e(t('aktiv')) . '</span>') ?></td>
-          <td class="r"><?= (int) $s['upcoming'] ?></td>
+          <td class="r c-up"><?= (int) $s['upcoming'] ?></td>
           <td class="r hide-m"><?= (int) $s['total'] ?></td>
-          <td class="r"><a class="btn ghost sm" href="<?= e(url('staff_edit', ['id' => $s['id']])) ?>"><?= e(t('Öffnen')) ?></a></td>
+          <td class="r c-open"><a class="btn ghost sm" href="<?= e(url('staff_edit', ['id' => $s['id']])) ?>"><?= e(t('Öffnen')) ?></a></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

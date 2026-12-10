@@ -611,6 +611,8 @@ case 'staff_edit':
             $ok = send_reset(db_one('SELECT * FROM users WHERE id = ?', [$id]));
             if ($ok) { flash(t('Link zum Zurücksetzen gesendet.')); } else { $_SESSION['invite_link'] = [$id, $link]; flash(t('Mail ging nicht raus. Gib den Link unten selbst weiter.'), 'warn'); }
         } elseif ($a === 'delete' && $id !== (int) $admin['id']) {
+            redirect('staff_edit', ['id' => $id, 'del' => 1]);   // erst Bestaetigung auf der Seite anzeigen
+        } elseif ($a === 'delete_confirmed' && $id !== (int) $admin['id'] && (string) ($_POST['confirm_email'] ?? '') === (string) $s['email']) {
             db_exec('DELETE FROM assignments WHERE user_id = ?', [$id]);
             db_exec('DELETE FROM users WHERE id = ?', [$id]);
             flash(t('Person gelöscht.')); redirect('staff');
@@ -620,7 +622,8 @@ case 'staff_edit':
     $link = null;
     if (!empty($_SESSION['invite_link']) && (int) $_SESSION['invite_link'][0] === $id) { $link = $_SESSION['invite_link'][1]; unset($_SESSION['invite_link']); }
     $hist = db_all("SELECT a.*, s.position, s.start_at, e.title AS event_title FROM assignments a JOIN shifts s ON s.id = a.shift_id JOIN events e ON e.id = s.event_id WHERE a.user_id = ? ORDER BY s.start_at DESC LIMIT 50", [$id]);
-    view('staff_edit', compact('s', 'hist', 'admin', 'link'), $s['name'], $s['email'], '<a class="btn light" href="' . e(url('staff')) . '">← ' . e(t('Ganzes Team')) . '</a>');
+    $askDelete = !empty($_GET['del']) && $id !== (int) $admin['id'];
+    view('staff_edit', compact('s', 'hist', 'admin', 'link', 'askDelete'), $s['name'], $s['email'], '<a class="btn light" href="' . e(url('staff')) . '">← ' . e(t('Ganzes Team')) . '</a>');
 
 /* ================= Einstellungen ================= */
 case 'settings':

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.3.3
+- Löschen einer Person nur noch mit eigener roter Bestätigung auf der Seite („Jo, definitiv läschen“) – nicht mehr nur über die Browser-Nachfrage, die manche installierten Apps überspringen
+- Team-Seite auf dem Handy: Liste als Karten, nichts mehr breiter als der Bildschirm, Knöpfe überlappen nicht mehr
+- Lange Auswahltexte (Rolle, Sprache) passen sich auf schmalen Bildschirmen an
+
 ## 1.3.2
 - „Powered by Ticket24.lu“ mit kleinem Logo unten auf jeder Seite, auf den Anmeldeseiten und in den E-Mails (Link zu ticket24.lu)
 

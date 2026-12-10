@@ -321,3 +321,21 @@ textarea{min-height:80px;resize:vertical}
 .powered img{height:22px;width:auto;display:block}
 .login .box{grid-template-rows:1fr auto;justify-items:center}
 .login .box .powered{margin-top:14px;align-self:start}
+
+/* Handy: nichts breiter als der Bildschirm (lange Auswahltexte, Tabellen) */
+.fr{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.fr>*,.f,.grid>*{min-width:0}
+select,input,textarea{max-width:100%;min-width:0}
+select{text-overflow:ellipsis}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+  .tbl.team thead{display:none}
+  .tbl.team tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tbl.team td{padding:0;border:0}
+  .tbl.team td.c-name{grid-column:1}.tbl.team td.c-open{grid-column:2;grid-row:1 / span 2;align-self:center}
+  .tbl.team td.c-status{grid-column:1}
+  .tbl.team td.c-up,.tbl.team td.hide-m{display:none}
+}
+.delbox{border:2px solid var(--err);background:var(--err-soft)}
+.delbox h3{color:var(--err)}
+.delbox .btn.bad{background:var(--err);color:#fff}

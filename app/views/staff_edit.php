@@ -1,4 +1,15 @@
 <?php $self = (int) $s['id'] === (int) $admin['id']; ?>
+<?php if (!empty($askDelete)): ?>
+  <div class="card delbox">
+    <h3><?= e(t('%s wirklich löschen?', $s['name'])) ?></h3>
+    <p style="margin-top:0"><?= e(t('Das Konto und alle Meldungen zu Schichten werden endgültig gelöscht. Das lässt sich nicht rückgängig machen. Besser: Zugang sperren.')) ?></p>
+    <form method="post" action="<?= e(url('staff_edit', ['id' => $s['id']])) ?>" class="row"><?= csrf_field() ?>
+      <input type="hidden" name="confirm_email" value="<?= e($s['email']) ?>">
+      <button class="btn bad" name="a" value="delete_confirmed"><?= e(t('Ja, endgültig löschen')) ?></button>
+      <a class="btn ghost" href="<?= e(url('staff_edit', ['id' => $s['id']])) ?>"><?= e(t('Abbrechen')) ?></a>
+    </form>
+  </div>
+<?php endif; ?>
 <?php if ($link): ?>
   <div class="card" style="border-left:4px solid var(--orange)">
     <h3><?= e(t('Link zum Weitergeben')) ?></h3>
@@ -38,7 +49,7 @@
       <form method="post" class="row"><?= csrf_field() ?>
         <?php if (!$s['password_hash']): ?><button class="btn sm" name="a" value="invite"><?= e(t('Einladung erneut senden')) ?></button>
         <?php elseif (!$self): ?><button class="btn ghost sm" name="a" value="reset" data-confirm="<?= e(t('Link zum Zurücksetzen des Passworts senden?')) ?>"><?= e(t('Passwort-Link senden')) ?></button><?php endif; ?>
-        <?php if (!$self): ?><span class="sp"></span><button class="btn bad sm" name="a" value="delete" data-confirm="<?= e(t('%s mit allen Meldungen löschen? Besser: Zugang sperren.', $s['name'])) ?>"><?= e(t('Löschen')) ?></button><?php endif; ?>
+        <?php if (!$self): ?><span class="sp"></span><button class="btn bad sm" name="a" value="delete"><?= e(t('Löschen')) ?>…</button><?php endif; ?>
       </form>
     </div>
     <div class="card">

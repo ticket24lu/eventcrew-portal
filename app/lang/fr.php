@@ -1,6 +1,9 @@
 <?php
 // Français – Schluessel = deutscher Text (siehe app/i18n.php)
 return [
+    '%s wirklich löschen?' => 'Vraiment supprimer %s ?',
+    'Das Konto und alle Meldungen zu Schichten werden endgültig gelöscht. Das lässt sich nicht rückgängig machen. Besser: Zugang sperren.' => 'Le compte et toutes les inscriptions aux créneaux seront supprimés définitivement. C\'est irréversible. Mieux : bloquer l\'accès.',
+    'Ja, endgültig löschen' => 'Oui, supprimer définitivement',
     'Flyer ansehen' => 'Voir le flyer',
     'Austragen' => 'Me désinscrire',
     '%1$d von %2$d Personen eingeplant' => '%1$d personnes planifiées sur %2$d',
